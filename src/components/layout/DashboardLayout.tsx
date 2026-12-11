@@ -13,11 +13,13 @@ import {
   Sparkles,
   Sun,
   Ticket,
+  Users,
   X,
 } from "lucide-react";
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/lib/use-auth";
 import { useOrganization } from "@/lib/organization";
+import { getRoleBadgeLabel, type RoleTier } from "@/lib/roles";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -27,27 +29,93 @@ import { cn } from "@/lib/utils";
 interface NavItem {
   to: string;
   label: string;
+  mobileLabel: string;
   icon: React.ComponentType<{ className?: string }>;
   end?: boolean;
-  adminOnly?: boolean;
+  tiers: RoleTier[];
+  superAdminOnly?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: "/dashboard", label: "Visão Geral", icon: LayoutDashboard, end: true },
-  { to: "/dashboard/sources", label: "Biblioteca de Fontes", icon: BookOpen },
-  { to: "/dashboard/briefings", label: "Briefings Pedagógicos", icon: Sparkles },
-  { to: "/dashboard/projects", label: "Projetos & Arquitetura", icon: FolderGit2 },
-  { to: "/dashboard/courses", label: "Cursos & Módulos", icon: GraduationCap },
-  { to: "/dashboard/certificates", label: "Certificados", icon: Award },
-  { to: "/dashboard/admin", label: "Painel Super Admin", icon: ShieldCheck, adminOnly: true, end: true },
-  { to: "/dashboard/admin/vouchers", label: "Vouchers", icon: Ticket, adminOnly: true },
+  {
+    to: "/dashboard",
+    label: "Visão Geral",
+    mobileLabel: "Início",
+    icon: LayoutDashboard,
+    end: true,
+    tiers: ["factory", "supervisor", "student"],
+  },
+  {
+    to: "/dashboard/team",
+    label: "Equipe & Progresso",
+    mobileLabel: "Equipe",
+    icon: Users,
+    tiers: ["supervisor", "factory"],
+  },
+  {
+    to: "/dashboard/sources",
+    label: "Biblioteca de Fontes",
+    mobileLabel: "Fontes",
+    icon: BookOpen,
+    tiers: ["factory"],
+  },
+  {
+    to: "/dashboard/briefings",
+    label: "Briefings Pedagógicos",
+    mobileLabel: "Briefings",
+    icon: Sparkles,
+    tiers: ["factory"],
+  },
+  {
+    to: "/dashboard/projects",
+    label: "Projetos & Arquitetura",
+    mobileLabel: "Projetos",
+    icon: FolderGit2,
+    tiers: ["factory"],
+  },
+  {
+    to: "/dashboard/courses",
+    label: "Meus Cursos",
+    mobileLabel: "Cursos",
+    icon: GraduationCap,
+    tiers: ["factory", "supervisor", "student"],
+  },
+  {
+    to: "/dashboard/certificates",
+    label: "Meus Certificados",
+    mobileLabel: "Certificados",
+    icon: Award,
+    tiers: ["factory", "supervisor", "student"],
+  },
+  {
+    to: "/dashboard/admin",
+    label: "Painel Super Admin",
+    mobileLabel: "Admin",
+    icon: ShieldCheck,
+    end: true,
+    tiers: ["factory"],
+    superAdminOnly: true,
+  },
+  {
+    to: "/dashboard/admin/vouchers",
+    label: "Vouchers",
+    mobileLabel: "Vouchers",
+    icon: Ticket,
+    tiers: ["factory", "supervisor"],
+  },
 ];
 
 export function DashboardLayout() {
   const { mode, toggleMode } = useTheme();
   const { user } = useAuth();
-  const { memberships, activeOrgId, activeMembership, isSuperAdmin, setActiveOrgId } =
-    useOrganization();
+  const {
+    memberships,
+    activeOrgId,
+    activeMembership,
+    roleTier,
+    isSuperAdmin,
+    setActiveOrgId,
+  } = useOrganization();
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -58,7 +126,28 @@ export function DashboardLayout() {
     navigate("/login", { replace: true });
   }
 
-  const visibleNav = NAV_ITEMS.filter((item) => !item.adminOnly || isSuperAdmin);
+  const visibleNav = NAV_ITEMS.filter((item) => {
+    if (!item.tiers.includes(roleTier)) return false;
+    if (item.superAdminOnly && !isSuperAdmin) return false;
+    return true;
+  }).map((item) => {
+    if (roleTier === "factory" && item.to === "/dashboard/courses") {
+      return { ...item, label: "Cursos & Módulos" };
+    }
+    if (roleTier === "supervisor" && item.to === "/dashboard") {
+      return { ...item, label: "Painel do Gestor", mobileLabel: "Gestor" };
+    }
+    if (roleTier === "supervisor" && item.to === "/dashboard/courses") {
+      return { ...item, label: "Cursos da Organização" };
+    }
+    if (roleTier === "supervisor" && item.to === "/dashboard/certificates") {
+      return { ...item, label: "Certificados" };
+    }
+    return item;
+  });
+
+  const mobileBottomNav = visibleNav.slice(0, 4);
+  const roleBadgeLabel = getRoleBadgeLabel(roleTier);
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between p-5">
@@ -71,7 +160,7 @@ export function DashboardLayout() {
             <div>
               <span className="block font-bold tracking-tight text-foreground">FCIA Course</span>
               <span className="text-[10px] font-semibold uppercase tracking-widest text-primary">
-                Engine v2.0
+                {roleBadgeLabel}
               </span>
             </div>
           </div>
@@ -142,7 +231,7 @@ export function DashboardLayout() {
       <div className="space-y-3 border-t border-border pt-4">
         <div className="px-2">
           <p className="truncate text-xs font-medium text-foreground">{user?.email}</p>
-          <p className="text-[11px] text-muted-foreground">Supabase Auth Conectado</p>
+          <p className="text-[11px] text-muted-foreground">{roleBadgeLabel}</p>
         </div>
         <Button
           variant="outline"
@@ -187,9 +276,9 @@ export function DashboardLayout() {
               >
                 <Menu className="h-5 w-5" />
               </button>
-              <div className="text-sm font-medium text-muted-foreground">
-                FCIA Course Engine{" "}
-                <span className="hidden text-foreground sm:inline">&bull; Aprender, Aplicar, Evoluir</span>
+              <div className="flex items-center gap-2.5 text-sm font-medium text-muted-foreground">
+                <span className="font-semibold text-foreground">FCIA Course Engine</span>
+                <Badge>{roleBadgeLabel}</Badge>
               </div>
             </div>
 
@@ -204,10 +293,38 @@ export function DashboardLayout() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-24 sm:p-8 md:pb-8">
           <Outlet />
         </main>
       </div>
+
+      {/* PWA Mobile Bottom Navigation */}
+      <nav
+        aria-label="Navegação inferior"
+        className="glass-navbar fixed inset-x-0 bottom-0 z-40 border-t border-border md:hidden"
+      >
+        <div className="grid grid-cols-4 gap-1 px-2 py-1.5">
+          {mobileBottomNav.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  cn(
+                    "flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition",
+                    isActive ? "bg-primary/15 text-primary" : "text-muted-foreground",
+                  )
+                }
+              >
+                <Icon className="h-4 w-4" />
+                <span className="truncate">{item.mobileLabel}</span>
+              </NavLink>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

@@ -3,12 +3,14 @@ import { ThemeProvider } from "@/lib/theme";
 import { OrganizationProvider } from "@/lib/organization";
 import { useAuth } from "@/lib/use-auth";
 import { AuthGuard } from "@/components/auth/AuthGuard";
+import { RoleGuard } from "@/components/auth/RoleGuard";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { LoginPage } from "@/pages/auth/LoginPage";
 import { SignupPage } from "@/pages/auth/SignupPage";
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
 import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage";
 import { DashboardOverviewPage } from "@/pages/dashboard/DashboardOverviewPage";
+import { TeamProgressPage } from "@/pages/dashboard/TeamProgressPage";
 import { AdminPage } from "@/pages/dashboard/AdminPage";
 import { AdminVouchersPage } from "@/pages/dashboard/AdminVouchersPage";
 import { SourcesPage } from "@/pages/dashboard/SourcesPage";
@@ -52,15 +54,86 @@ export function App() {
               }
             >
               <Route index element={<DashboardOverviewPage />} />
-              <Route path="admin" element={<AdminPage />} />
-              <Route path="admin/vouchers" element={<AdminVouchersPage />} />
-              <Route path="sources" element={<SourcesPage />} />
-              <Route path="sources/new" element={<NewSourcePage />} />
-              <Route path="briefings" element={<BriefingsPage />} />
-              <Route path="briefings/new" element={<NewBriefingPage />} />
-              <Route path="briefings/:id" element={<BriefingDetailPage />} />
-              <Route path="projects" element={<ProjectsPage />} />
-              <Route path="projects/:id/architecture" element={<ProjectArchitecturePage />} />
+              <Route
+                path="team"
+                element={
+                  <RoleGuard allowed={["supervisor", "factory"]}>
+                    <TeamProgressPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="admin"
+                element={
+                  <RoleGuard allowed={["factory"]}>
+                    <AdminPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="admin/vouchers"
+                element={
+                  <RoleGuard allowed={["factory", "supervisor"]}>
+                    <AdminVouchersPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="sources"
+                element={
+                  <RoleGuard allowed={["factory"]}>
+                    <SourcesPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="sources/new"
+                element={
+                  <RoleGuard allowed={["factory"]}>
+                    <NewSourcePage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="briefings"
+                element={
+                  <RoleGuard allowed={["factory"]}>
+                    <BriefingsPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="briefings/new"
+                element={
+                  <RoleGuard allowed={["factory"]}>
+                    <NewBriefingPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="briefings/:id"
+                element={
+                  <RoleGuard allowed={["factory"]}>
+                    <BriefingDetailPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="projects"
+                element={
+                  <RoleGuard allowed={["factory"]}>
+                    <ProjectsPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="projects/:id/architecture"
+                element={
+                  <RoleGuard allowed={["factory"]}>
+                    <ProjectArchitecturePage />
+                  </RoleGuard>
+                }
+              />
               <Route path="courses" element={<CoursesPage />} />
               <Route path="courses/:id/modules/:moduleId" element={<ModuleDetailPage />} />
               <Route path="courses/:id/assessment" element={<CourseAssessmentPage />} />

@@ -24,7 +24,8 @@ interface CourseWithModules extends CourseArchitecture {
 
 export function CoursesPage() {
   const { user } = useAuth();
-  const { activeOrgId } = useOrganization();
+  const { activeOrgId, roleTier } = useOrganization();
+  const isFactory = roleTier === "factory";
 
   const [courses, setCourses] = useState<CourseWithModules[]>([]);
   const [enrollments, setEnrollments] = useState<Record<string, Enrollment>>({});
@@ -188,18 +189,22 @@ export function CoursesPage() {
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <Badge>Fábrica de Módulos &amp; LMS</Badge>
+          <Badge>{isFactory ? "Fábrica de Módulos & LMS" : "Sala de Aula"}</Badge>
           <h1 className="mt-2 flex items-center gap-2 text-3xl font-black tracking-tight">
             <GraduationCap className="h-7 w-7 text-primary" />
-            Cursos &amp; Módulos
+            {isFactory ? "Cursos & Módulos" : "Meus Cursos"}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Cursos em <code>course_architectures</code>, módulos em <code>course_modules</code> e geração de aulas via Edge Function.
+            {isFactory
+              ? "Cursos, módulos e geração de aulas com IA."
+              : "Acesse os módulos liberados para a sua organização e realize as avaliações."}
           </p>
         </div>
-        <Button asChild variant="outline">
-          <Link to="/dashboard/projects">Gerenciar Projetos</Link>
-        </Button>
+        {isFactory && (
+          <Button asChild variant="outline">
+            <Link to="/dashboard/projects">Gerenciar Projetos</Link>
+          </Button>
+        )}
       </div>
 
       {error && (
@@ -254,27 +259,33 @@ export function CoursesPage() {
                         Matricular-se
                       </Button>
                     )}
-                    <Button
-                      size="sm"
-                      disabled={generatingCourseId === course.id || course.modules.length === 0}
-                      onClick={() => handleGenerateLessons(course.id)}
-                    >
-                      {generatingCourseId === course.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Sparkles className="h-4 w-4" />
-                      )}
-                      Gerar Aulas (IA)
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        setAddingModuleCourseId(addingModuleCourseId === course.id ? null : course.id)
-                      }
-                    >
-                      <Plus className="h-4 w-4" /> Módulo
-                    </Button>
+                    {isFactory && (
+                      <>
+                        <Button
+                          size="sm"
+                          disabled={generatingCourseId === course.id || course.modules.length === 0}
+                          onClick={() => handleGenerateLessons(course.id)}
+                        >
+                          {generatingCourseId === course.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-4 w-4" />
+                          )}
+                          Gerar Aulas (IA)
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            setAddingModuleCourseId(
+                              addingModuleCourseId === course.id ? null : course.id,
+                            )
+                          }
+                        >
+                          <Plus className="h-4 w-4" /> Módulo
+                        </Button>
+                      </>
+                    )}
                     <Button asChild size="sm" variant="outline">
                       <Link to={`/dashboard/courses/${course.id}/assessment`}>
                         <ClipboardCheck className="h-4 w-4" /> Avaliação

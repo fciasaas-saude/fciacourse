@@ -1,18 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/use-auth";
+import { resolveRoleTier, type AppRole, type RoleTier } from "@/lib/roles";
 
 export const SUPER_ADMIN_EMAIL = "fciaoficial@gmail.com";
 
-export type AppRole =
-  | "super_admin"
-  | "content_director"
-  | "editor"
-  | "researcher"
-  | "client_admin"
-  | "client_reviewer"
-  | "student"
-  | "service_account";
+export type { AppRole, RoleTier };
 
 export interface OrganizationInfo {
   id: string;
@@ -42,6 +35,7 @@ interface OrganizationContextValue {
   activeOrgId: string | null;
   activeMembership: OrganizationMembership | null;
   activeRole: AppRole | null;
+  roleTier: RoleTier;
   isSuperAdmin: boolean;
   loading: boolean;
   error: string | null;
@@ -57,6 +51,7 @@ const OrganizationContext = createContext<OrganizationContextValue>({
   activeOrgId: null,
   activeMembership: null,
   activeRole: null,
+  roleTier: "student",
   isSuperAdmin: false,
   loading: true,
   error: null,
@@ -164,6 +159,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   const isSuperAdmin =
     user?.email?.toLowerCase() === SUPER_ADMIN_EMAIL ||
     memberships.some((m) => m.role === "super_admin");
+  const roleTier = resolveRoleTier(activeRole, isSuperAdmin);
 
   return (
     <OrganizationContext.Provider
@@ -173,6 +169,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
         activeOrgId: activeMembership?.organization_id ?? null,
         activeMembership,
         activeRole,
+        roleTier,
         isSuperAdmin,
         loading: authLoading || loading,
         error,

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Loader2, Plus, Power, ShieldAlert, Ticket } from "lucide-react";
 import { useAuth } from "@/lib/use-auth";
 import { useOrganization } from "@/lib/organization";
+import { canManageVouchers } from "@/lib/roles";
 import { supabase } from "@/lib/supabase";
 import { generateVoucherBatchSchema } from "@/lib/validations/schemas";
 import type { CourseArchitecture, Voucher } from "@/types/domain";
@@ -19,7 +20,7 @@ function generateRandomCode(): string {
 
 export function AdminVouchersPage() {
   const { user } = useAuth();
-  const { activeOrgId, activeRole, isSuperAdmin } = useOrganization();
+  const { activeOrgId, activeRole, roleTier, isSuperAdmin } = useOrganization();
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
   const [courses, setCourses] = useState<Array<Pick<CourseArchitecture, "id" | "title">>>([]);
   const [loading, setLoading] = useState(true);
@@ -33,7 +34,8 @@ export function AdminVouchersPage() {
   const [submitting, setSubmitting] = useState(false);
   const [formMsg, setFormMsg] = useState<string | null>(null);
 
-  const canManage = isSuperAdmin || activeRole === "content_director";
+  const canManage = canManageVouchers(activeRole, isSuperAdmin);
+  const canView = canManage || roleTier === "supervisor";
 
   const loadData = useCallback(async () => {
     if (!supabase || !activeOrgId) {
@@ -133,14 +135,14 @@ export function AdminVouchersPage() {
     await loadData();
   }
 
-  if (!canManage) {
+  if (!canView) {
     return (
       <Card className="mx-auto max-w-lg">
         <CardHeader>
           <ShieldAlert className="mb-2 h-6 w-6 text-red-400" />
           <CardTitle>Permissão Insuficiente</CardTitle>
           <CardDescription>
-            Apenas <code>super_admin</code> ou <code>content_director</code> podem gerenciar vouchers.
+            Apenas administradores ou gestores da organização podem visualizar vouchers.
           </CardDescription>
         </CardHeader>
       </Card>
@@ -150,13 +152,15 @@ export function AdminVouchersPage() {
   return (
     <div className="space-y-8">
       <div>
-        <Badge>Controle de Acesso</Badge>
+        <Badge>{canManage ? "Controle de Acesso" : "Painel do Gestor"}</Badge>
         <h1 className="mt-2 flex items-center gap-2 text-3xl font-black tracking-tight">
           <Ticket className="h-7 w-7 text-primary" />
-          Gerenciamento de Vouchers
+          {canManage ? "Gerenciamento de Vouchers" : "Vouchers da Organização"}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Gere lotes de códigos de convite e monitore o consumo de cada voucher.
+          {canManage
+            ? "Gere lotes de códigos de convite e monitore o consumo de cada voucher."
+            : "Acompanhe os lotes e códigos de convite disponíveis e resgatados pela sua equipe."}
         </p>
       </div>
 
@@ -171,7 +175,8 @@ export function AdminVouchersPage() {
         </div>
       )}
 
-      <Card>
+      {canManage && (
+        <Card>
         <CardHeader>
           <CardTitle>Gerar Lote de Vouchers</CardTitle>
           <CardDescription>Códigos no formato <code>FCIA-XXXX-XXXX</code> vinculados à organização ativa.</CardDescription>
@@ -253,6 +258,7 @@ export function AdminVouchersPage() {
           </form>
         </CardContent>
       </Card>
+      )}
 
       <Card>
         <CardHeader>
@@ -277,7 +283,7 @@ export function AdminVouchersPage() {
                     <th className="py-3 pr-4">Usos</th>
                     <th className="py-3 pr-4">Status</th>
                     <th className="py-3 pr-4">Expiração</th>
-                    <th className="py-3 text-right">Ação</th>
+                    {canManage && <th className="py-3 text-right">Ação</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -302,16 +308,18 @@ export function AdminVouchersPage() {
                       <td className="py-3 pr-4 text-xs text-muted-foreground">
                         {v.expires_at ? new Date(v.expires_at).toLocaleDateString("pt-BR") : "Sem validade"}
                       </td>
-                      <td className="py-3 text-right">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleToggleActive(v)}
-                        >
-                          <Power className="h-3.5 w-3.5" />
-                          {v.is_active ? "Desativar" : "Ativar"}
-                        </Button>
-                      </td>
+                      {canManage && (
+                        <td className="py-3 text-right">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleToggleActive(v)}
+                          >
+                            <Power className="h-3.5 w-3.5" />
+                            {v.is_active ? "Desativar" : "Ativar"}
+                          </Button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

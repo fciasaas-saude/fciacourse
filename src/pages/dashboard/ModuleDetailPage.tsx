@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Loader2, Sparkles } from "lucide-react";
 import { useAuth } from "@/lib/use-auth";
+import { useOrganization } from "@/lib/organization";
 import { supabase } from "@/lib/supabase";
 import type { ContentBlock, CourseModule, ModuleVersion, ModuleVersionStatus } from "@/types/domain";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,8 @@ import { Select } from "@/components/ui/form-fields";
 export function ModuleDetailPage() {
   const { id: courseId, moduleId } = useParams<{ id: string; moduleId: string }>();
   const { user } = useAuth();
+  const { roleTier } = useOrganization();
+  const isFactory = roleTier === "factory";
 
   const [mod, setMod] = useState<CourseModule | null>(null);
   const [version, setVersion] = useState<ModuleVersion | null>(null);
@@ -181,7 +184,7 @@ export function ModuleDetailPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {version && (
+          {isFactory && version && (
             <Select
               value={version.status}
               onChange={(e) => handleVersionStatus(e.target.value as ModuleVersionStatus)}
@@ -193,14 +196,16 @@ export function ModuleDetailPage() {
               <option value="rejected">rejected</option>
             </Select>
           )}
-          <Button onClick={handleGenerateContent} disabled={generating}>
-            {generating ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Sparkles className="h-4 w-4" />
-            )}
-            {version ? "Regerar com IA" : "Gerar Aula com IA"}
-          </Button>
+          {isFactory && (
+            <Button onClick={handleGenerateContent} disabled={generating}>
+              {generating ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Sparkles className="h-4 w-4" />
+              )}
+              {version ? "Regerar com IA" : "Gerar Aula com IA"}
+            </Button>
+          )}
           <Button variant="outline" onClick={handleCompleteLesson} disabled={markingDone}>
             <CheckCircle2 className="h-4 w-4" />
             Concluir Módulo
