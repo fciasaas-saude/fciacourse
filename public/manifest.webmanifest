@@ -1,0 +1,20 @@
+{
+  "name": "FCIA Course Engine",
+  "short_name": "FCIA Course",
+  "description": "Sistema de produção educacional com IA — FCIA Course Engine (Aprender, Aplicar, Evoluir).",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#070C1B",
+  "theme_color": "#070C1B",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

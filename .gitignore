@@ -16,7 +16,11 @@ build/
 .env.*.local
 *.json
 !tsconfig.json
+!tsconfig.*.json
 !package.json
+!package-lock.json
+!components.json
+!vercel.json
 service-account-key.json
 *-key.json
 
