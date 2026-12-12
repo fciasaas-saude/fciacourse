@@ -1,21 +1,26 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
+  Activity,
   BookOpen,
   Building2,
   CheckCircle2,
   Cpu,
+  Database,
   Flame,
   Globe,
   GraduationCap,
   KeyRound,
   Loader2,
+  RefreshCw,
   Save,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
   Ticket,
   Users,
+  Wifi,
+  XCircle,
 } from "lucide-react";
 import { useAuth } from "@/lib/use-auth";
 import { SUPER_ADMIN_EMAIL, useOrganization } from "@/lib/organization";
@@ -33,6 +38,25 @@ interface AdminCounts {
   sources: number;
   briefings: number;
   organizations: number;
+}
+
+interface GatewayTestResult {
+  ok: boolean;
+  latencyMs: number;
+  model?: string;
+  reply?: string;
+  error?: string;
+}
+
+interface TelemetryState {
+  keepAliveOk: boolean;
+  keepAliveTimestamp: string | null;
+  keepAliveLatencyMs: number | null;
+  totalUsers: number | null;
+  newUsers24h: number | null;
+  tablesWithoutRls: string[] | null;
+  telemetryLatencyMs: number | null;
+  error: string | null;
 }
 
 const DEFAULT_GATEWAY_URL = "https://api.cosmospro.dev/v1/chat/completions";
@@ -57,8 +81,78 @@ export function AdminPage() {
   const [modelName, setModelName] = useState(DEFAULT_MODEL_NAME);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [savingAi, setSavingAi] = useState(false);
+  const [testingAi, setTestingAi] = useState(false);
+  const [testResult, setTestResult] = useState<GatewayTestResult | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiToast, setAiToast] = useState<string | null>(null);
+
+  const [loadingTelemetry, setLoadingTelemetry] = useState(false);
+  const [telemetry, setTelemetry] = useState<TelemetryState>({
+    keepAliveOk: false,
+    keepAliveTimestamp: null,
+    keepAliveLatencyMs: null,
+    totalUsers: null,
+    newUsers24h: null,
+    tablesWithoutRls: null,
+    telemetryLatencyMs: null,
+    error: null,
+  });
+
+  const refreshTelemetry = useCallback(async () => {
+    if (!supabase || !isSuperAdmin) return;
+    setLoadingTelemetry(true);
+
+    const keepStart = performance.now();
+    const keepRes = await supabase.rpc("keep_alive");
+    const keepAliveLatencyMs = Math.round(performance.now() - keepStart);
+
+    const keepData = keepRes.data as { ok?: boolean; ts?: string } | null;
+    const keepAliveOk = !keepRes.error && Boolean(keepData?.ok);
+
+    const telRes = await supabase.functions.invoke("admin-telemetry");
+    const telPayload = telRes.data as {
+      ok?: boolean;
+      latencyMs?: number;
+      error?: string;
+      telemetry?: {
+        total_users?: number;
+        new_users_24h?: number;
+        tables_without_rls?: string[];
+        checked_at?: string;
+      };
+    } | null;
+
+    if (telRes.error || !telPayload?.ok) {
+      setTelemetry({
+        keepAliveOk,
+        keepAliveTimestamp: keepData?.ts ?? null,
+        keepAliveLatencyMs,
+        totalUsers: null,
+        newUsers24h: null,
+        tablesWithoutRls: null,
+        telemetryLatencyMs: telPayload?.latencyMs ?? null,
+        error:
+          keepRes.error?.message ??
+          telPayload?.error ??
+          telRes.error?.message ??
+          "Edge Function admin-telemetry ainda não implantada.",
+      });
+    } else {
+      const t = telPayload.telemetry;
+      setTelemetry({
+        keepAliveOk,
+        keepAliveTimestamp: keepData?.ts ?? t?.checked_at ?? new Date().toISOString(),
+        keepAliveLatencyMs,
+        totalUsers: Number(t?.total_users ?? 0),
+        newUsers24h: Number(t?.new_users_24h ?? 0),
+        tablesWithoutRls: Array.isArray(t?.tables_without_rls) ? t.tables_without_rls : [],
+        telemetryLatencyMs: telPayload.latencyMs ?? null,
+        error: null,
+      });
+    }
+
+    setLoadingTelemetry(false);
+  }, [isSuperAdmin]);
 
   useEffect(() => {
     if (!supabase || orgLoading || !isSuperAdmin) {
@@ -105,10 +199,12 @@ export function AdminPage() {
       setLoading(false);
     });
 
+    void refreshTelemetry();
+
     return () => {
       active = false;
     };
-  }, [isSuperAdmin, orgLoading]);
+  }, [isSuperAdmin, orgLoading, refreshTelemetry]);
 
   async function handleSaveAiSettings(e: FormEvent) {
     e.preventDefault();
@@ -162,6 +258,40 @@ export function AdminPage() {
     setSavingAi(false);
   }
 
+  async function handleTestGateway() {
+    if (!supabase) return;
+    setTestingAi(true);
+    setTestResult(null);
+    setAiError(null);
+
+    const { data, error } = await supabase.functions.invoke("test-ai-gateway", {
+      body: {
+        gateway_url: gatewayUrl.trim() || undefined,
+        api_key: apiKey.trim() || undefined,
+        model_name: modelName.trim() || undefined,
+      },
+    });
+
+    if (error) {
+      setTestResult({
+        ok: false,
+        latencyMs: 0,
+        error: `Falha ao chamar Edge Function test-ai-gateway: ${error.message}`,
+      });
+    } else {
+      const res = data as GatewayTestResult | null;
+      setTestResult(
+        res ?? {
+          ok: false,
+          latencyMs: 0,
+          error: "Resposta inválida da função de teste.",
+        },
+      );
+    }
+
+    setTestingAi(false);
+  }
+
   if (orgLoading || loading) {
     return (
       <div className="flex min-h-[300px] items-center justify-center">
@@ -191,6 +321,8 @@ export function AdminPage() {
       </Card>
     );
   }
+
+  const rlsExposedCount = telemetry.tablesWithoutRls?.length ?? null;
 
   return (
     <div className="space-y-8">
@@ -228,11 +360,30 @@ export function AdminPage() {
                 <code>generate-lessons</code> e <code>process-source</code>).
               </p>
             </div>
-            {lastUpdated && (
-              <Badge className="shrink-0">
-                Atualizado em {new Date(lastUpdated).toLocaleDateString("pt-BR")}
-              </Badge>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {testResult && (
+                <span
+                  className={
+                    testResult.ok
+                      ? "inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300"
+                      : "inline-flex items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/15 px-3 py-1 text-xs font-semibold text-red-300"
+                  }
+                >
+                  {testResult.ok ? (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <XCircle className="h-3.5 w-3.5" />
+                  )}
+                  {testResult.ok ? "Conectado" : "Erro de Endpoint ou Chave"}
+                  {testResult.latencyMs > 0 ? ` (${testResult.latencyMs}ms)` : ""}
+                </span>
+              )}
+              {lastUpdated && (
+                <Badge className="shrink-0">
+                  Atualizado em {new Date(lastUpdated).toLocaleDateString("pt-BR")}
+                </Badge>
+              )}
+            </div>
           </div>
 
           {aiError && (
@@ -245,6 +396,19 @@ export function AdminPage() {
             <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>{aiToast}</span>
+            </div>
+          )}
+
+          {testResult && !testResult.ok && testResult.error && (
+            <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
+              <strong>Detalhe do Gateway:</strong> {testResult.error}
+            </div>
+          )}
+
+          {testResult && testResult.ok && (
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-300">
+              Gateway respondeu em <strong>{testResult.latencyMs}ms</strong> usando{" "}
+              <code>{testResult.model}</code>: &quot;{testResult.reply}&quot;
             </div>
           )}
 
@@ -291,8 +455,24 @@ export function AdminPage() {
               />
             </div>
 
-            <div className="flex items-center justify-end lg:col-span-3">
-              <Button type="submit" disabled={savingAi}>
+            <div className="flex flex-wrap items-center justify-end gap-3 lg:col-span-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleTestGateway}
+                disabled={testingAi || savingAi}
+              >
+                {testingAi ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Testando...
+                  </>
+                ) : (
+                  <>
+                    <Wifi className="h-4 w-4" /> Testar Conexão
+                  </>
+                )}
+              </Button>
+              <Button type="submit" disabled={savingAi || testingAi}>
                 {savingAi ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" /> Salvando...
@@ -305,6 +485,115 @@ export function AdminPage() {
               </Button>
             </div>
           </form>
+        </div>
+      </GlassCard3D>
+
+      {/* Telemetria & Saúde do Banco (Zordbot SRE) */}
+      <GlassCard3D className="rounded-3xl p-6 sm:p-8" disabled>
+        <div className="space-y-6">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/30 bg-primary/15 text-primary">
+                  <Activity className="h-5 w-5" />
+                </div>
+                <h2 className="text-xl font-black tracking-tight">
+                  Telemetria &amp; Saúde do Banco (Zordbot SRE)
+                </h2>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Monitoramento em tempo real via <code>public.keep_alive()</code> e{" "}
+                <code>public.zord_telemetry()</code> no projeto <code>ujjhjgogtkmzkfaujjio</code>.
+              </p>
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={refreshTelemetry}
+              disabled={loadingTelemetry}
+            >
+              <RefreshCw className={`h-4 w-4 ${loadingTelemetry ? "animate-spin" : ""}`} />
+              Atualizar Telemetria
+            </Button>
+          </div>
+
+          {telemetry.error && (
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
+              {telemetry.error}
+            </div>
+          )}
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="rounded-2xl border border-border bg-surface/60 p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Status do Banco
+                </span>
+                <Database className="h-4 w-4 text-primary" />
+              </div>
+              <p className="mt-2 text-lg font-bold text-foreground">
+                {telemetry.keepAliveOk ? (
+                  <span className="text-emerald-400">Ativo / Anti-Pausa OK</span>
+                ) : (
+                  <span className="text-amber-400">Aguardando keep_alive()</span>
+                )}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {telemetry.keepAliveTimestamp
+                  ? `Último ping: ${new Date(telemetry.keepAliveTimestamp).toLocaleString("pt-BR")}`
+                  : "Sem timestamp registrado"}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-surface/60 p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Auditoria de Segurança RLS
+                </span>
+                <ShieldCheck className="h-4 w-4 text-primary" />
+              </div>
+              <div className="mt-2">
+                {rlsExposedCount === null ? (
+                  <span className="text-sm text-muted-foreground">Aguardando telemetria...</span>
+                ) : rlsExposedCount === 0 ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300">
+                    <CheckCircle2 className="h-3.5 w-3.5" /> 0 tabelas expostas
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/15 px-3 py-1 text-xs font-bold text-red-300">
+                    <ShieldAlert className="h-3.5 w-3.5" /> {rlsExposedCount} tabela(s) sem RLS
+                  </span>
+                )}
+              </div>
+              {telemetry.tablesWithoutRls && telemetry.tablesWithoutRls.length > 0 && (
+                <p className="mt-1.5 font-mono text-[11px] text-red-300">
+                  {telemetry.tablesWithoutRls.join(", ")}
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-border bg-surface/60 p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Novos Usuários (24h) &amp; Latência
+                </span>
+                <Users className="h-4 w-4 text-primary" />
+              </div>
+              <p className="mt-2 text-lg font-bold text-foreground">
+                {telemetry.newUsers24h !== null
+                  ? `+${telemetry.newUsers24h} / ${telemetry.totalUsers} totais`
+                  : `${counts.users} totais`}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Latência keep_alive:{" "}
+                {telemetry.keepAliveLatencyMs !== null ? `${telemetry.keepAliveLatencyMs}ms` : "—"}
+                {telemetry.telemetryLatencyMs !== null
+                  ? ` • zord_telemetry: ${telemetry.telemetryLatencyMs}ms`
+                  : ""}
+              </p>
+            </div>
+          </div>
         </div>
       </GlassCard3D>
 
