@@ -28,7 +28,7 @@ export function TeamProgressPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <Badge>Painel do Gestor</Badge>
-          <h1 className="mt-2 flex items-center gap-2 text-3xl font-black tracking-tight">
+          <h1 className="mt-2 flex items-center gap-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             <Users className="h-7 w-7 text-primary" />
             Equipe &amp; Progresso
           </h1>
@@ -59,7 +59,7 @@ export function TeamProgressPage() {
               <p className="text-xs font-semibold uppercase text-muted-foreground">
                 Membros na Equipe
               </p>
-              <p className="mt-2 text-3xl font-black">{stats.totalMembers}</p>
+              <p className="mt-2 font-display text-3xl font-semibold tracking-tight tabular-nums">{stats.totalMembers}</p>
             </div>
             <Users className="h-6 w-6 text-primary" />
           </div>
@@ -71,7 +71,7 @@ export function TeamProgressPage() {
               <p className="text-xs font-semibold uppercase text-muted-foreground">
                 Vouchers Resgatados
               </p>
-              <p className="mt-2 text-3xl font-black">
+              <p className="mt-2 font-display text-3xl font-semibold tracking-tight tabular-nums">
                 {stats.redeemedUses}
                 <span className="text-base font-medium text-muted-foreground">
                   /{stats.maxUses}
@@ -88,7 +88,7 @@ export function TeamProgressPage() {
               <p className="text-xs font-semibold uppercase text-muted-foreground">
                 Progresso Médio
               </p>
-              <p className="mt-2 text-3xl font-black text-primary">{stats.averageProgress}%</p>
+              <p className="mt-2 font-display text-3xl font-semibold tracking-tight tabular-nums text-primary">{stats.averageProgress}%</p>
             </div>
             <TrendingUp className="h-6 w-6 text-primary" />
           </div>
@@ -100,7 +100,7 @@ export function TeamProgressPage() {
               <p className="text-xs font-semibold uppercase text-muted-foreground">
                 Certificados Emitidos
               </p>
-              <p className="mt-2 text-3xl font-black text-emerald-400">
+              <p className="mt-2 font-display text-3xl font-semibold tracking-tight tabular-nums text-emerald-400">
                 {stats.totalCertificates}
               </p>
             </div>
@@ -147,7 +147,7 @@ export function TeamProgressPage() {
                       <td className="py-3 pr-4">
                         <Badge className="text-[10px]">{m.role}</Badge>
                       </td>
-                      <td className="py-3 pr-4">{m.enrolledCoursesCount}</td>
+                      <td className="py-3 pr-4 tabular-nums">{m.enrolledCoursesCount}</td>
                       <td className="py-3 pr-4">
                         <div className="flex items-center gap-2">
                           <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
@@ -156,12 +156,12 @@ export function TeamProgressPage() {
                               style={{ width: `${m.progressPercent}%` }}
                             />
                           </div>
-                          <span className="text-xs font-medium">
+                          <span className="text-xs font-medium tabular-nums">
                             {m.progressPercent}% ({m.completedModulesCount}/{m.totalModulesCount})
                           </span>
                         </div>
                       </td>
-                      <td className="py-3 pr-4">
+                      <td className="py-3 pr-4 tabular-nums">
                         {m.bestQuizScore !== null ? (
                           <span
                             className={
@@ -176,7 +176,7 @@ export function TeamProgressPage() {
                           <span className="text-xs text-muted-foreground">Sem tentativas</span>
                         )}
                       </td>
-                      <td className="py-3 text-right font-semibold">{m.certificatesCount}</td>
+                      <td className="py-3 text-right font-semibold tabular-nums">{m.certificatesCount}</td>
                     </tr>
                   ))}
                 </tbody>

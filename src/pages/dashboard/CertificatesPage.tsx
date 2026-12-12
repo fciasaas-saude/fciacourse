@@ -62,7 +62,7 @@ export function CertificatesPage() {
     <div className="space-y-8">
       <div>
         <Badge>Credenciais &amp; Conclusão</Badge>
-        <h1 className="mt-2 flex items-center gap-2 text-3xl font-black tracking-tight">
+        <h1 className="mt-2 flex items-center gap-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
           <Award className="h-7 w-7 text-primary" />
           Meus Certificados
         </h1>
@@ -128,10 +128,10 @@ export function CertificatesPage() {
                   <Badge>Certificado Oficial</Badge>
                   <span className="font-mono text-xs text-primary">{cert.verification_code}</span>
                 </div>
-                <h2 className="text-xl font-bold text-foreground">
+                <h2 className="font-display text-xl font-semibold tracking-tight text-foreground">
                   {cert.course_architectures?.title ?? "Curso FCIA"}
                 </h2>
-                <div className="flex justify-between text-xs text-muted-foreground">
+                <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
                   <span>Nota Final: {cert.final_score}%</span>
                   <span>
                     Concluído em: {new Date(cert.completion_date).toLocaleDateString("pt-BR")}

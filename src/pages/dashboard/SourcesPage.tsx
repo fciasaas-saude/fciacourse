@@ -145,7 +145,7 @@ export function SourcesPage() {
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <Badge>Biblioteca &amp; RAG</Badge>
-          <h1 className="mt-2 flex items-center gap-2 text-3xl font-black tracking-tight">
+          <h1 className="mt-2 flex items-center gap-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             <BookOpen className="h-7 w-7 text-primary" />
             Biblioteca de Conhecimento
           </h1>
@@ -193,7 +193,7 @@ export function SourcesPage() {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs font-semibold uppercase text-muted-foreground">Total de Fontes</p>
-              <p className="mt-2 text-3xl font-black">{sources.length}</p>
+              <p className="mt-2 font-display text-3xl font-semibold tracking-tight tabular-nums">{sources.length}</p>
             </div>
             <BookOpen className="h-6 w-6 text-primary" />
           </div>
@@ -202,7 +202,7 @@ export function SourcesPage() {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs font-semibold uppercase text-muted-foreground">Processadas</p>
-              <p className="mt-2 text-3xl font-black text-emerald-400">{completedCount}</p>
+              <p className="mt-2 font-display text-3xl font-semibold tracking-tight tabular-nums text-emerald-400">{completedCount}</p>
             </div>
             <CheckCircle2 className="h-6 w-6 text-emerald-400" />
           </div>
@@ -211,7 +211,7 @@ export function SourcesPage() {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs font-semibold uppercase text-muted-foreground">Em Fila / Análise</p>
-              <p className="mt-2 text-3xl font-black text-amber-400">{pendingCount}</p>
+              <p className="mt-2 font-display text-3xl font-semibold tracking-tight tabular-nums text-amber-400">{pendingCount}</p>
             </div>
             <Clock className="h-6 w-6 text-amber-400" />
           </div>
@@ -220,7 +220,7 @@ export function SourcesPage() {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs font-semibold uppercase text-muted-foreground">Revisão Direitos</p>
-              <p className="mt-2 text-3xl font-black text-rose-400">{reviewCount}</p>
+              <p className="mt-2 font-display text-3xl font-semibold tracking-tight tabular-nums text-rose-400">{reviewCount}</p>
             </div>
             <AlertTriangle className="h-6 w-6 text-rose-400" />
           </div>

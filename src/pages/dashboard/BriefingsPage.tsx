@@ -45,7 +45,7 @@ export function BriefingsPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <Badge>Diagnóstico</Badge>
-          <h1 className="mt-2 flex items-center gap-2 text-3xl font-black tracking-tight">
+          <h1 className="mt-2 flex items-center gap-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             <Sparkles className="h-7 w-7 text-primary" />
             Briefings Pedagógicos
           </h1>

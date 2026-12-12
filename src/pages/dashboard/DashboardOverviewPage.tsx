@@ -1,17 +1,16 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   Award,
   BookOpen,
-  Building2,
-  Check,
+  CheckCircle2,
   FolderGit2,
   GraduationCap,
-  KeyRound,
   Loader2,
   PlayCircle,
-  ShieldCheck,
+  Plus,
   Sparkles,
   Ticket,
   TrendingUp,
@@ -26,12 +25,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { GlassCard3D } from "@/components/ui/GlassCard3D";
-import { Input, Label, PasswordInput } from "@/components/ui/form-fields";
+import { cn } from "@/lib/utils";
 
 interface FactoryStats {
   sources: number;
   briefings: number;
   projects: number;
+  courses: number;
   certificates: number;
 }
 
@@ -47,29 +47,19 @@ export function DashboardOverviewPage() {
   const { user } = useAuth();
   const {
     profile,
-    memberships,
     activeOrgId,
     activeMembership,
     roleTier,
     isSuperAdmin,
     loading,
-    refresh,
   } = useOrganization();
-
-  const [displayName, setDisplayName] = useState("");
-  const [savingProfile, setSavingProfile] = useState(false);
-  const [profileSaved, setProfileSaved] = useState(false);
-
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmNewPassword, setConfirmNewPassword] = useState("");
-  const [savingPassword, setSavingPassword] = useState(false);
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
+  const prefersReduced = useReducedMotion();
 
   const [factoryStats, setFactoryStats] = useState<FactoryStats>({
     sources: 0,
     briefings: 0,
     projects: 0,
+    courses: 0,
     certificates: 0,
   });
 
@@ -78,10 +68,6 @@ export function DashboardOverviewPage() {
   const [loadingStudent, setLoadingStudent] = useState(false);
 
   const teamMetrics = useTeamMetrics(activeOrgId, roleTier === "supervisor");
-
-  useEffect(() => {
-    setDisplayName(profile?.display_name ?? "");
-  }, [profile]);
 
   // Factory KPIs
   useEffect(() => {
@@ -102,15 +88,20 @@ export function DashboardOverviewPage() {
         .select("*", { count: "exact", head: true })
         .eq("organization_id", activeOrgId),
       supabase
+        .from("course_architectures")
+        .select("id, course_projects!inner(organization_id)", { count: "exact", head: true })
+        .eq("course_projects.organization_id", activeOrgId),
+      supabase
         .from("certificates")
         .select("*", { count: "exact", head: true })
         .eq("user_id", user.id),
-    ]).then(([srcRes, brfRes, prjRes, certRes]) => {
+    ]).then(([srcRes, brfRes, prjRes, crsRes, certRes]) => {
       if (!active) return;
       setFactoryStats({
         sources: srcRes.count ?? 0,
         briefings: brfRes.count ?? 0,
         projects: prjRes.count ?? 0,
+        courses: crsRes.count ?? 0,
         certificates: certRes.count ?? 0,
       });
     });
@@ -207,50 +198,6 @@ export function DashboardOverviewPage() {
     };
   }, [activeOrgId, user, roleTier]);
 
-  async function handleSaveProfile(e: FormEvent) {
-    e.preventDefault();
-    if (!supabase || !user) return;
-    setSavingProfile(true);
-    setProfileSaved(false);
-    await supabase
-      .from("profiles")
-      .upsert({ id: user.id, display_name: displayName.trim() || null });
-    await refresh();
-    setSavingProfile(false);
-    setProfileSaved(true);
-  }
-
-  async function handleChangePassword(e: FormEvent) {
-    e.preventDefault();
-    setPasswordError(null);
-    setPasswordSuccess(null);
-
-    if (newPassword.length < 8) {
-      setPasswordError("A nova senha deve ter pelo menos 8 caracteres.");
-      return;
-    }
-    if (newPassword !== confirmNewPassword) {
-      setPasswordError("As senhas não coincidem.");
-      return;
-    }
-    if (!supabase) {
-      setPasswordError("Supabase não configurado.");
-      return;
-    }
-
-    setSavingPassword(true);
-    const { error: updateErr } = await supabase.auth.updateUser({ password: newPassword });
-
-    if (updateErr) {
-      setPasswordError(updateErr.message);
-    } else {
-      setPasswordSuccess("Senha atualizada com sucesso!");
-      setNewPassword("");
-      setConfirmNewPassword("");
-    }
-    setSavingPassword(false);
-  }
-
   if (loading) {
     return (
       <div className="flex min-h-[300px] items-center justify-center">
@@ -265,6 +212,45 @@ export function DashboardOverviewPage() {
     studentCourses.find((s) => s.nextModuleId) ??
     null;
 
+  const pipelineSteps = [
+    {
+      step: 1,
+      title: "Sincronizar Fontes",
+      description: "Acervo e fichas RAG indexadas",
+      to: factoryStats.sources === 0 ? "/dashboard/sources/new" : "/dashboard/sources",
+      done: factoryStats.sources > 0,
+      meta: `${factoryStats.sources} fonte(s)`,
+    },
+    {
+      step: 2,
+      title: "Criar Briefing",
+      description: "Diretrizes e público-alvo",
+      to: factoryStats.briefings === 0 ? "/dashboard/briefings/new" : "/dashboard/briefings",
+      done: factoryStats.briefings > 0,
+      meta: `${factoryStats.briefings} briefing(s)`,
+    },
+    {
+      step: 3,
+      title: "Arquitetar Curso",
+      description: "Estrutura modular pedagógica",
+      to: "/dashboard/projects",
+      done: factoryStats.projects > 0,
+      meta: `${factoryStats.projects} projeto(s)`,
+    },
+    {
+      step: 4,
+      title: "Produzir & Avaliar Módulos",
+      description: "Aulas IA, quiz e certificação",
+      to: "/dashboard/courses",
+      done: factoryStats.courses > 0,
+      meta: `${factoryStats.courses} curso(s)`,
+    },
+  ];
+
+  const completedPipelineCount = pipelineSteps.filter((s) => s.done).length;
+  const pipelinePercent = Math.round((completedPipelineCount / pipelineSteps.length) * 100);
+  const nextPendingIndex = pipelineSteps.findIndex((s) => !s.done);
+
   return (
     <div className="space-y-8">
       {/* Header Adaptado ao Papel */}
@@ -277,7 +263,7 @@ export function DashboardOverviewPage() {
                 ? "Painel do Gestor"
                 : "Sala de Aula"}
           </Badge>
-          <h1 className="mt-2 text-3xl font-black tracking-tight">
+          <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             {roleTier === "factory"
               ? "Estúdio de Produção FCIA"
               : roleTier === "supervisor"
@@ -316,98 +302,206 @@ export function DashboardOverviewPage() {
         )}
       </div>
 
-      {/* 1) FACTORY KPIs */}
+      {/* 1) FACTORY KPIs + INTERACTIVE PIPELINE STEPPER */}
       {roleTier === "factory" && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Link to="/dashboard/sources">
-              <GlassCard3D className="rounded-2xl p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Fontes de Conhecimento
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Link to={factoryStats.sources === 0 ? "/dashboard/sources/new" : "/dashboard/sources"}>
+              <GlassCard3D className="h-full rounded-2xl p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Fontes
                     </p>
-                    <p className="mt-2 text-3xl font-black text-foreground">
+                    <p className="mt-2 font-display text-2xl font-semibold tracking-tight text-foreground tabular-nums sm:text-3xl">
                       {factoryStats.sources}
                     </p>
+                    {factoryStats.sources === 0 && (
+                      <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-primary">
+                        <Plus className="h-3 w-3" /> Criar
+                      </span>
+                    )}
                   </div>
-                  <BookOpen className="h-7 w-7 text-primary" />
+                  <BookOpen className="h-6 w-6 shrink-0 text-primary sm:h-7 sm:w-7" />
                 </div>
               </GlassCard3D>
             </Link>
 
-            <Link to="/dashboard/briefings">
-              <GlassCard3D className="rounded-2xl p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <Link
+              to={factoryStats.briefings === 0 ? "/dashboard/briefings/new" : "/dashboard/briefings"}
+            >
+              <GlassCard3D className="h-full rounded-2xl p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                       Briefings
                     </p>
-                    <p className="mt-2 text-3xl font-black text-foreground">
+                    <p className="mt-2 font-display text-2xl font-semibold tracking-tight text-foreground tabular-nums sm:text-3xl">
                       {factoryStats.briefings}
                     </p>
+                    {factoryStats.briefings === 0 && (
+                      <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-primary">
+                        <Plus className="h-3 w-3" /> Criar
+                      </span>
+                    )}
                   </div>
-                  <Sparkles className="h-7 w-7 text-primary" />
+                  <Sparkles className="h-6 w-6 shrink-0 text-primary sm:h-7 sm:w-7" />
                 </div>
               </GlassCard3D>
             </Link>
 
             <Link to="/dashboard/projects">
-              <GlassCard3D className="rounded-2xl p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Projetos de Curso
+              <GlassCard3D className="h-full rounded-2xl p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Projetos
                     </p>
-                    <p className="mt-2 text-3xl font-black text-foreground">
+                    <p className="mt-2 font-display text-2xl font-semibold tracking-tight text-foreground tabular-nums sm:text-3xl">
                       {factoryStats.projects}
                     </p>
+                    {factoryStats.projects === 0 && (
+                      <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-primary">
+                        <Plus className="h-3 w-3" /> Criar
+                      </span>
+                    )}
                   </div>
-                  <FolderGit2 className="h-7 w-7 text-primary" />
+                  <FolderGit2 className="h-6 w-6 shrink-0 text-primary sm:h-7 sm:w-7" />
                 </div>
               </GlassCard3D>
             </Link>
 
             <Link to="/dashboard/certificates">
-              <GlassCard3D className="rounded-2xl p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Meus Certificados
+              <GlassCard3D className="h-full rounded-2xl p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Certificados
                     </p>
-                    <p className="mt-2 text-3xl font-black text-foreground">
+                    <p className="mt-2 font-display text-2xl font-semibold tracking-tight text-foreground tabular-nums sm:text-3xl">
                       {factoryStats.certificates}
                     </p>
+                    {factoryStats.certificates === 0 && (
+                      <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-primary">
+                        <Plus className="h-3 w-3" /> Criar
+                      </span>
+                    )}
                   </div>
-                  <Award className="h-7 w-7 text-primary" />
+                  <Award className="h-6 w-6 shrink-0 text-primary sm:h-7 sm:w-7" />
                 </div>
               </GlassCard3D>
             </Link>
           </div>
 
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <GraduationCap className="h-5 w-5 text-primary" />
-                Pipeline FCIA: Aprender &rarr; Aplicar &rarr; Evoluir
-              </CardTitle>
-              <CardDescription>
-                Navegue pelas etapas da produção educacional diretamente conectadas ao Postgres.
-              </CardDescription>
+            <CardHeader className="space-y-3">
+              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <GraduationCap className="h-5 w-5 text-primary" />
+                    Pipeline FCIA: Aprender &rarr; Aplicar &rarr; Evoluir
+                  </CardTitle>
+                  <CardDescription>
+                    Progresso real da esteira educacional na organização ativa.
+                  </CardDescription>
+                </div>
+                <div className="flex items-center gap-2 text-xs font-medium tabular-nums">
+                  <span className="text-muted-foreground">
+                    {completedPipelineCount}/{pipelineSteps.length} etapas
+                  </span>
+                  <Badge className="tabular-nums">{pipelinePercent}%</Badge>
+                </div>
+              </div>
+
+              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                <motion.div
+                  initial={prefersReduced ? { width: `${pipelinePercent}%` } : { width: 0 }}
+                  animate={{ width: `${pipelinePercent}%` }}
+                  transition={
+                    prefersReduced
+                      ? { duration: 0 }
+                      : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }
+                  }
+                  className="h-full rounded-full bg-gradient-to-r from-primary via-accent to-emerald-400"
+                />
+              </div>
             </CardHeader>
-            <CardContent className="flex flex-wrap gap-3">
-              <Button asChild variant="outline" size="sm">
-                <Link to="/dashboard/sources">1. Sincronizar Fontes</Link>
-              </Button>
-              <Button asChild variant="outline" size="sm">
-                <Link to="/dashboard/briefings">2. Criar Briefing</Link>
-              </Button>
-              <Button asChild variant="outline" size="sm">
-                <Link to="/dashboard/projects">3. Arquitetar Curso</Link>
-              </Button>
-              <Button asChild variant="outline" size="sm">
-                <Link to="/dashboard/courses">4. Produzir &amp; Avaliar Módulos</Link>
-              </Button>
+
+            <CardContent>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {pipelineSteps.map((step, index) => {
+                  const isNext = index === nextPendingIndex;
+
+                  return (
+                    <Link
+                      key={step.step}
+                      to={step.to}
+                      className={cn(
+                        "group flex flex-col justify-between gap-3 rounded-2xl border p-4 transition-all duration-200",
+                        step.done
+                          ? "border-emerald-500/30 bg-emerald-500/[0.06] hover:border-emerald-500/50"
+                          : isNext
+                            ? "border-primary/50 bg-primary/10 ring-1 ring-primary/25 hover:bg-primary/15"
+                            : "border-border bg-surface/50 hover:border-primary/30",
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        {step.done ? (
+                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/15 text-emerald-500 dark:text-emerald-400">
+                            <CheckCircle2 className="h-4 w-4" />
+                          </span>
+                        ) : (
+                          <span
+                            className={cn(
+                              "inline-flex h-7 w-7 items-center justify-center rounded-full font-display text-xs font-semibold tabular-nums",
+                              isNext
+                                ? "bg-primary text-primary-foreground shadow-sm shadow-primary/30"
+                                : "border border-border bg-muted text-muted-foreground",
+                            )}
+                          >
+                            {step.step}
+                          </span>
+                        )}
+
+                        {step.done ? (
+                          <span className="text-[11px] font-semibold text-emerald-500 dark:text-emerald-400">
+                            Concluído
+                          </span>
+                        ) : isNext ? (
+                          <span className="text-[11px] font-semibold text-primary">
+                            Próxima etapa
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-muted-foreground">Pendente</span>
+                        )}
+                      </div>
+
+                      <div>
+                        <p className="font-display text-sm font-semibold tracking-tight text-foreground">
+                          {step.title}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{step.description}</p>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-1 text-xs">
+                        <span className="font-medium text-muted-foreground tabular-nums">
+                          {step.meta}
+                        </span>
+                        <ArrowRight
+                          className={cn(
+                            "h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5",
+                            step.done
+                              ? "text-emerald-500 dark:text-emerald-400"
+                              : isNext
+                                ? "text-primary"
+                                : "text-muted-foreground",
+                          )}
+                        />
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
             </CardContent>
           </Card>
         </>
@@ -416,65 +510,67 @@ export function DashboardOverviewPage() {
       {/* 2) SUPERVISOR EXECUTIVE DASHBOARD */}
       {roleTier === "supervisor" && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Link to="/dashboard/team">
-              <GlassCard3D className="rounded-2xl p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <GlassCard3D className="h-full rounded-2xl p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                       Equipe Cadastrada
                     </p>
-                    <p className="mt-2 text-3xl font-black">{teamMetrics.stats.totalMembers}</p>
+                    <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
+                      {teamMetrics.stats.totalMembers}
+                    </p>
                   </div>
-                  <Users className="h-7 w-7 text-primary" />
+                  <Users className="h-6 w-6 shrink-0 text-primary sm:h-7 sm:w-7" />
                 </div>
               </GlassCard3D>
             </Link>
 
             <Link to="/dashboard/admin/vouchers">
-              <GlassCard3D className="rounded-2xl p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <GlassCard3D className="h-full rounded-2xl p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                       Vouchers Resgatados
                     </p>
-                    <p className="mt-2 text-3xl font-black">
+                    <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
                       {teamMetrics.stats.redeemedUses}/{teamMetrics.stats.maxUses}
                     </p>
                   </div>
-                  <Ticket className="h-7 w-7 text-primary" />
+                  <Ticket className="h-6 w-6 shrink-0 text-primary sm:h-7 sm:w-7" />
                 </div>
               </GlassCard3D>
             </Link>
 
             <Link to="/dashboard/team">
-              <GlassCard3D className="rounded-2xl p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <GlassCard3D className="h-full rounded-2xl p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                       Progresso Médio
                     </p>
-                    <p className="mt-2 text-3xl font-black text-primary">
+                    <p className="mt-2 font-display text-2xl font-semibold tracking-tight text-primary tabular-nums sm:text-3xl">
                       {teamMetrics.stats.averageProgress}%
                     </p>
                   </div>
-                  <TrendingUp className="h-7 w-7 text-primary" />
+                  <TrendingUp className="h-6 w-6 shrink-0 text-primary sm:h-7 sm:w-7" />
                 </div>
               </GlassCard3D>
             </Link>
 
             <Link to="/dashboard/certificates">
-              <GlassCard3D className="rounded-2xl p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Certificados Emitidos
+              <GlassCard3D className="h-full rounded-2xl p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Certificados
                     </p>
-                    <p className="mt-2 text-3xl font-black text-emerald-400">
+                    <p className="mt-2 font-display text-2xl font-semibold tracking-tight text-emerald-400 tabular-nums sm:text-3xl">
                       {teamMetrics.stats.totalCertificates}
                     </p>
                   </div>
-                  <Award className="h-7 w-7 text-emerald-400" />
+                  <Award className="h-6 w-6 shrink-0 text-emerald-400 sm:h-7 sm:w-7" />
                 </div>
               </GlassCard3D>
             </Link>
@@ -508,17 +604,17 @@ export function DashboardOverviewPage() {
                     >
                       <div>
                         <p className="font-semibold text-foreground">{m.displayName}</p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs text-muted-foreground tabular-nums">
                           {m.role} &bull; {m.enrolledCoursesCount} curso(s) &bull;{" "}
                           {m.certificatesCount} certificado(s)
                         </p>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="text-xs font-semibold text-primary">
+                        <span className="text-xs font-semibold text-primary tabular-nums">
                           {m.progressPercent}% concluído
                         </span>
                         {m.bestQuizScore !== null && (
-                          <Badge>{m.bestQuizScore}% quiz</Badge>
+                          <Badge className="tabular-nums">{m.bestQuizScore}% quiz</Badge>
                         )}
                       </div>
                     </div>
@@ -533,49 +629,51 @@ export function DashboardOverviewPage() {
       {/* 3) STUDENT CLASSROOM HOME */}
       {roleTier === "student" && (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Link to="/dashboard/courses">
-              <GlassCard3D className="rounded-2xl p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <GlassCard3D className="h-full rounded-2xl p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                       Cursos Disponíveis
                     </p>
-                    <p className="mt-2 text-3xl font-black">{studentCourses.length}</p>
+                    <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
+                      {studentCourses.length}
+                    </p>
                   </div>
-                  <GraduationCap className="h-7 w-7 text-primary" />
+                  <GraduationCap className="h-6 w-6 shrink-0 text-primary sm:h-7 sm:w-7" />
                 </div>
               </GlassCard3D>
             </Link>
 
             <Link to="/dashboard/courses">
-              <GlassCard3D className="rounded-2xl p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <GlassCard3D className="h-full rounded-2xl p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                       Matrículas Ativas
                     </p>
-                    <p className="mt-2 text-3xl font-black text-primary">
+                    <p className="mt-2 font-display text-2xl font-semibold tracking-tight text-primary tabular-nums sm:text-3xl">
                       {activeCoursesForStudent.length}
                     </p>
                   </div>
-                  <PlayCircle className="h-7 w-7 text-primary" />
+                  <PlayCircle className="h-6 w-6 shrink-0 text-primary sm:h-7 sm:w-7" />
                 </div>
               </GlassCard3D>
             </Link>
 
-            <Link to="/dashboard/certificates">
-              <GlassCard3D className="rounded-2xl p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <Link to="/dashboard/certificates" className="col-span-2 sm:col-span-1">
+              <GlassCard3D className="h-full rounded-2xl p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                       Certificados Conquistados
                     </p>
-                    <p className="mt-2 text-3xl font-black text-emerald-400">
+                    <p className="mt-2 font-display text-2xl font-semibold tracking-tight text-emerald-400 tabular-nums sm:text-3xl">
                       {studentCertCount}
                     </p>
                   </div>
-                  <Award className="h-7 w-7 text-emerald-400" />
+                  <Award className="h-6 w-6 shrink-0 text-emerald-400 sm:h-7 sm:w-7" />
                 </div>
               </GlassCard3D>
             </Link>
@@ -615,14 +713,14 @@ export function DashboardOverviewPage() {
                         <div>
                           <div className="mb-2 flex items-center justify-between">
                             <Badge>{item.enrollment ? "Matriculado" : "Disponível"}</Badge>
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-xs text-muted-foreground tabular-nums">
                               {done}/{total} módulos ({pct}%)
                             </span>
                           </div>
-                          <h3 className="text-lg font-bold text-foreground">
+                          <h3 className="font-display text-lg font-semibold tracking-tight text-foreground">
                             {item.course.title}
                           </h3>
-                          <p className="mt-1 text-xs text-muted-foreground line-clamp-2">
+                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                             {item.course.promise}
                           </p>
                         </div>
@@ -657,164 +755,6 @@ export function DashboardOverviewPage() {
           </Card>
         </>
       )}
-
-      {/* PERFIL + SEGURANÇA (COMUM A TODOS OS PAPÉIS) */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <GlassCard3D className="rounded-2xl p-6" disabled>
-          <div className="space-y-4">
-            <div>
-              <h2 className="text-lg font-bold tracking-tight">Seu Perfil</h2>
-              <p className="text-sm text-muted-foreground">
-                Dados vinculados à sua sessão no Supabase Auth.
-              </p>
-            </div>
-
-            <div className="grid gap-3 text-sm sm:grid-cols-2">
-              <div>
-                <p className="text-xs font-semibold uppercase text-muted-foreground">Email</p>
-                <p className="mt-1 font-medium text-foreground">{user?.email}</p>
-              </div>
-              <div>
-                <p className="text-xs font-semibold uppercase text-muted-foreground">
-                  Organização Ativa
-                </p>
-                <p className="mt-1 font-medium text-foreground">
-                  {activeMembership?.organizations?.name ?? "Nenhuma"}
-                </p>
-              </div>
-            </div>
-
-            <form
-              onSubmit={handleSaveProfile}
-              className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-end"
-            >
-              <div className="flex-1">
-                <Label htmlFor="displayName">Nome de exibição</Label>
-                <Input
-                  id="displayName"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Seu nome completo"
-                />
-              </div>
-              <Button type="submit" disabled={savingProfile} size="sm">
-                {savingProfile ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : profileSaved ? (
-                  <>
-                    <Check className="h-4 w-4" /> Salvo
-                  </>
-                ) : (
-                  "Atualizar Nome"
-                )}
-              </Button>
-            </form>
-          </div>
-        </GlassCard3D>
-
-        <GlassCard3D className="rounded-2xl p-6" disabled>
-          <div className="space-y-4">
-            <div>
-              <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight">
-                <ShieldCheck className="h-5 w-5 text-primary" />
-                Segurança &amp; Senha
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Atualize sua senha de acesso diretamente no painel.
-              </p>
-            </div>
-
-            {passwordError && (
-              <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-400">
-                {passwordError}
-              </div>
-            )}
-            {passwordSuccess && (
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-300">
-                {passwordSuccess}
-              </div>
-            )}
-
-            <form onSubmit={handleChangePassword} className="space-y-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <Label htmlFor="newPassword">Nova senha</Label>
-                  <PasswordInput
-                    id="newPassword"
-                    variant="dashboard"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Mín. 8 caracteres"
-                    autoComplete="new-password"
-                    minLength={8}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="confirmNewPassword">Confirmar senha</Label>
-                  <PasswordInput
-                    id="confirmNewPassword"
-                    variant="dashboard"
-                    value={confirmNewPassword}
-                    onChange={(e) => setConfirmNewPassword(e.target.value)}
-                    placeholder="Repita a senha"
-                    autoComplete="new-password"
-                    minLength={8}
-                    required
-                  />
-                </div>
-              </div>
-              <Button type="submit" disabled={savingPassword} size="sm">
-                {savingPassword ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" /> Salvando...
-                  </>
-                ) : (
-                  <>
-                    <KeyRound className="h-4 w-4" /> Alterar Senha
-                  </>
-                )}
-              </Button>
-            </form>
-          </div>
-        </GlassCard3D>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Building2 className="h-5 w-5 text-primary" />
-            Organizações Vinculadas
-          </CardTitle>
-          <CardDescription>
-            Isolamento multi-tenant via <code>organization_members</code>.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {memberships.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-              Sua conta ainda não está vinculada a nenhuma organização. Solicite acesso ao
-              administrador da sua organização.
-            </div>
-          ) : (
-            <ul className="divide-y divide-border">
-              {memberships.map((m) => (
-                <li key={m.id} className="flex items-center justify-between py-3">
-                  <div>
-                    <p className="font-semibold text-foreground">
-                      {m.organizations?.name ?? "Organização desconhecida"}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      slug: <code>{m.organizations?.slug ?? "—"}</code>
-                    </p>
-                  </div>
-                  <Badge>{m.role}</Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 }

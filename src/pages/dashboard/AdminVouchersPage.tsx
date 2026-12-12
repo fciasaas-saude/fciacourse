@@ -153,7 +153,7 @@ export function AdminVouchersPage() {
     <div className="space-y-8">
       <div>
         <Badge>{canManage ? "Controle de Acesso" : "Painel do Gestor"}</Badge>
-        <h1 className="mt-2 flex items-center gap-2 text-3xl font-black tracking-tight">
+        <h1 className="mt-2 flex items-center gap-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
           <Ticket className="h-7 w-7 text-primary" />
           {canManage ? "Gerenciamento de Vouchers" : "Vouchers da Organização"}
         </h1>

@@ -329,7 +329,7 @@ export function AdminPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <Badge>Super Admin</Badge>
-          <h1 className="mt-2 flex items-center gap-2 text-3xl font-black tracking-tight">
+          <h1 className="mt-2 flex items-center gap-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             <ShieldCheck className="h-7 w-7 text-primary" />
             Painel do Super Admin
           </h1>
@@ -351,7 +351,7 @@ export function AdminPage() {
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/30 bg-primary/15 text-primary">
                   <Flame className="h-5 w-5" />
                 </div>
-                <h2 className="text-xl font-black tracking-tight">
+                <h2 className="font-display text-xl font-semibold tracking-tight">
                   Motor de IA &amp; Gateway (Combustível)
                 </h2>
               </div>
@@ -500,7 +500,7 @@ export function AdminPage() {
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/30 bg-primary/15 text-primary">
                   <Activity className="h-5 w-5" />
                 </div>
-                <h2 className="text-xl font-black tracking-tight">
+                <h2 className="font-display text-xl font-semibold tracking-tight">
                   Telemetria &amp; Saúde do Banco (Zordbot SRE)
                 </h2>
               </div>
@@ -535,7 +535,7 @@ export function AdminPage() {
                 </span>
                 <Database className="h-4 w-4 text-primary" />
               </div>
-              <p className="mt-2 text-lg font-bold text-foreground">
+              <p className="mt-2 font-display text-lg font-semibold text-foreground">
                 {telemetry.keepAliveOk ? (
                   <span className="text-emerald-400">Ativo / Anti-Pausa OK</span>
                 ) : (
@@ -583,12 +583,12 @@ export function AdminPage() {
                 </span>
                 <Users className="h-4 w-4 text-primary" />
               </div>
-              <p className="mt-2 text-lg font-bold text-foreground">
+              <p className="mt-2 font-display text-lg font-semibold text-foreground tabular-nums">
                 {telemetry.newUsers24h !== null
                   ? `+${telemetry.newUsers24h} / ${telemetry.totalUsers} totais`
                   : `${counts.users} totais`}
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                 Latência keep_alive:{" "}
                 {telemetry.keepAliveLatencyMs !== null ? `${telemetry.keepAliveLatencyMs}ms` : "—"}
                 {telemetry.telemetryLatencyMs !== null
@@ -605,7 +605,7 @@ export function AdminPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold uppercase text-muted-foreground">Organizações</p>
-              <p className="mt-1 text-3xl font-black">{counts.organizations}</p>
+              <p className="mt-1 font-display text-3xl font-semibold tracking-tight tabular-nums">{counts.organizations}</p>
             </div>
             <Building2 className="h-6 w-6 text-primary" />
           </div>
@@ -614,7 +614,7 @@ export function AdminPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold uppercase text-muted-foreground">Usuários</p>
-              <p className="mt-1 text-3xl font-black">{counts.users}</p>
+              <p className="mt-1 font-display text-3xl font-semibold tracking-tight tabular-nums">{counts.users}</p>
             </div>
             <Users className="h-6 w-6 text-primary" />
           </div>
@@ -623,7 +623,7 @@ export function AdminPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold uppercase text-muted-foreground">Vouchers</p>
-              <p className="mt-1 text-3xl font-black">{counts.vouchers}</p>
+              <p className="mt-1 font-display text-3xl font-semibold tracking-tight tabular-nums">{counts.vouchers}</p>
             </div>
             <Ticket className="h-6 w-6 text-primary" />
           </div>
@@ -632,7 +632,7 @@ export function AdminPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold uppercase text-muted-foreground">Fontes</p>
-              <p className="mt-1 text-3xl font-black">{counts.sources}</p>
+              <p className="mt-1 font-display text-3xl font-semibold tracking-tight tabular-nums">{counts.sources}</p>
             </div>
             <BookOpen className="h-6 w-6 text-primary" />
           </div>
@@ -641,7 +641,7 @@ export function AdminPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold uppercase text-muted-foreground">Briefings</p>
-              <p className="mt-1 text-3xl font-black">{counts.briefings}</p>
+              <p className="mt-1 font-display text-3xl font-semibold tracking-tight tabular-nums">{counts.briefings}</p>
             </div>
             <Sparkles className="h-6 w-6 text-primary" />
           </div>
@@ -650,7 +650,7 @@ export function AdminPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold uppercase text-muted-foreground">Cursos</p>
-              <p className="mt-1 text-3xl font-black">{counts.courses}</p>
+              <p className="mt-1 font-display text-3xl font-semibold tracking-tight tabular-nums">{counts.courses}</p>
             </div>
             <GraduationCap className="h-6 w-6 text-primary" />
           </div>

@@ -57,7 +57,7 @@ export function AuthShell({ badge, title, subtitle, children }: AuthShellProps) 
               </svg>
             </div>
             <div className="text-left">
-              <span className="block text-xs font-bold uppercase tracking-[0.22em] text-[#D4AF37]">
+              <span className="block text-xs font-semibold uppercase tracking-[0.22em] text-[#D4AF37]">
                 FCIA Course Engine
               </span>
               <span className="text-xs text-slate-400">
@@ -67,7 +67,7 @@ export function AuthShell({ badge, title, subtitle, children }: AuthShellProps) 
           </div>
 
           <div className="space-y-3">
-            <h1 className="text-3xl font-black tracking-tight text-white sm:text-5xl lg:leading-[1.08]">
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-white sm:text-5xl lg:leading-[1.08]">
               Do caos à{" "}
               <span className="bg-gradient-to-r from-[#D4AF37] via-[#F3E5AB] to-[#D4AF37] bg-clip-text text-transparent">
                 autoridade.
@@ -98,7 +98,7 @@ export function AuthShell({ badge, title, subtitle, children }: AuthShellProps) 
                     <Icon className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-white">{pill.title}</p>
+                    <p className="text-sm font-semibold text-white">{pill.title}</p>
                     <p className="text-xs text-slate-400">{pill.description}</p>
                   </div>
                 </motion.div>
@@ -119,7 +119,7 @@ export function AuthShell({ badge, title, subtitle, children }: AuthShellProps) 
               <span className="inline-flex items-center rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-[#D4AF37]">
                 {badge}
               </span>
-              <h2 className="text-2xl font-black tracking-tight text-white">{title}</h2>
+              <h2 className="font-display text-2xl font-semibold tracking-tight text-white">{title}</h2>
               <p className="text-sm text-slate-400">{subtitle}</p>
             </div>
 

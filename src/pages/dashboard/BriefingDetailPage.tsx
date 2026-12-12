@@ -139,7 +139,7 @@ export function BriefingDetailPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <Badge>{briefing.status}</Badge>
-          <h1 className="mt-2 text-3xl font-black tracking-tight">{briefing.title}</h1>
+          <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">{briefing.title}</h1>
         </div>
         <div className="flex items-center gap-2">
           <Select

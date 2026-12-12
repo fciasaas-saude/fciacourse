@@ -175,7 +175,7 @@ export function ModuleDetailPage() {
             <Badge>Módulo {mod.module_number}</Badge>
             <Badge>{mod.status}</Badge>
           </div>
-          <h1 className="mt-2 text-3xl font-black tracking-tight">{mod.title}</h1>
+          <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">{mod.title}</h1>
           {mod.description && <p className="mt-1 text-sm text-muted-foreground">{mod.description}</p>}
           <p className="mt-1 text-xs text-muted-foreground">
             Objetivo: {mod.learning_objective} &bull; Duração:{" "}

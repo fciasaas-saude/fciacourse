@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Award,
   BookOpen,
@@ -13,6 +14,7 @@ import {
   Sparkles,
   Sun,
   Ticket,
+  UserCircle2,
   Users,
   X,
 } from "lucide-react";
@@ -109,6 +111,7 @@ export function DashboardLayout() {
   const { mode, toggleMode } = useTheme();
   const { user } = useAuth();
   const {
+    profile,
     memberships,
     activeOrgId,
     activeMembership,
@@ -118,6 +121,8 @@ export function DashboardLayout() {
   } = useOrganization();
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const prefersReduced = useReducedMotion();
 
   async function handleLogout() {
     if (supabase) {
@@ -146,7 +151,45 @@ export function DashboardLayout() {
     return item;
   });
 
-  const mobileBottomNav = visibleNav.slice(0, 4);
+  const mobileBottomNav: NavItem[] =
+    roleTier === "factory"
+      ? (isSuperAdmin
+          ? [
+              "/dashboard",
+              "/dashboard/sources",
+              "/dashboard/briefings",
+              "/dashboard/projects",
+              "/dashboard/admin",
+            ]
+          : [
+              "/dashboard",
+              "/dashboard/sources",
+              "/dashboard/briefings",
+              "/dashboard/projects",
+              "/dashboard/courses",
+            ]
+        )
+          .map((path) => visibleNav.find((item) => item.to === path))
+          .filter((item): item is NavItem => Boolean(item))
+      : roleTier === "supervisor"
+        ? visibleNav.slice(0, 5)
+        : [
+            ...visibleNav,
+            {
+              to: "/dashboard/perfil",
+              label: "Meu Perfil",
+              mobileLabel: "Perfil",
+              icon: UserCircle2,
+              tiers: ["student"] as RoleTier[],
+            },
+          ].slice(0, 4);
+
+  const mobileColsClass =
+    mobileBottomNav.length >= 5
+      ? "grid-cols-5"
+      : mobileBottomNav.length === 4
+        ? "grid-cols-4"
+        : "grid-cols-3";
   const roleBadgeLabel = getRoleBadgeLabel(roleTier);
 
   const sidebarContent = (
@@ -154,11 +197,13 @@ export function DashboardLayout() {
       <div className="space-y-6">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary font-black text-primary-foreground shadow-lg shadow-primary/20">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary font-display font-semibold text-primary-foreground shadow-lg shadow-primary/20">
               FC
             </div>
             <div>
-              <span className="block font-bold tracking-tight text-foreground">FCIA Course</span>
+              <span className="block font-display font-semibold tracking-tight text-foreground">
+                FCIA Course
+              </span>
               <span className="text-[10px] font-semibold uppercase tracking-widest text-primary">
                 {roleBadgeLabel}
               </span>
@@ -228,11 +273,25 @@ export function DashboardLayout() {
         </nav>
       </div>
 
-      <div className="space-y-3 border-t border-border pt-4">
-        <div className="px-2">
-          <p className="truncate text-xs font-medium text-foreground">{user?.email}</p>
-          <p className="text-[11px] text-muted-foreground">{roleBadgeLabel}</p>
-        </div>
+      <div className="space-y-2 border-t border-border pt-4">
+        <Link
+          to="/dashboard/perfil"
+          onClick={() => setMobileOpen(false)}
+          className={cn(
+            "flex items-center gap-2.5 rounded-xl px-2.5 py-2 transition-colors",
+            location.pathname === "/dashboard/perfil"
+              ? "border border-primary/30 bg-primary/15 text-primary"
+              : "hover:bg-muted/60",
+          )}
+        >
+          <UserCircle2 className="h-4 w-4 shrink-0 text-primary" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-medium text-foreground">
+              {profile?.display_name ?? user?.email}
+            </p>
+            <p className="text-[11px] text-muted-foreground">Perfil &amp; Segurança</p>
+          </div>
+        </Link>
         <Button
           variant="outline"
           size="sm"
@@ -277,15 +336,28 @@ export function DashboardLayout() {
                 <Menu className="h-5 w-5" />
               </button>
               <div className="flex items-center gap-2.5 text-sm font-medium text-muted-foreground">
-                <span className="font-semibold text-foreground">FCIA Course Engine</span>
-                <Badge>{roleBadgeLabel}</Badge>
+                <span className="font-display font-semibold tracking-tight text-foreground">
+                  FCIA Course Engine
+                </span>
+                <Badge className="hidden sm:inline-flex">{roleBadgeLabel}</Badge>
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
-              <Button variant="outline" size="sm" onClick={toggleMode}>
+            <div className="flex items-center gap-2">
+              <Button
+                asChild
+                variant={location.pathname === "/dashboard/perfil" ? "default" : "outline"}
+                size="sm"
+                className="min-h-[36px]"
+              >
+                <Link to="/dashboard/perfil" aria-label="Meu Perfil e Segurança">
+                  <UserCircle2 className="h-4 w-4" />
+                  <span className="hidden sm:inline">Perfil</span>
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" onClick={toggleMode} className="min-h-[36px]">
                 {mode === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                <span className="hidden sm:inline">
+                <span className="hidden md:inline">
                   {mode === "dark" ? "Modo A (Leve)" : "Modo B (Navy/Gold)"}
                 </span>
               </Button>
@@ -293,17 +365,24 @@ export function DashboardLayout() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-24 sm:p-8 md:pb-8">
-          <Outlet />
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-28 sm:p-8 md:pb-8">
+          <motion.div
+            key={location.pathname}
+            initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <Outlet />
+          </motion.div>
         </main>
       </div>
 
       {/* PWA Mobile Bottom Navigation */}
       <nav
         aria-label="Navegação inferior"
-        className="glass-navbar fixed inset-x-0 bottom-0 z-40 border-t border-border md:hidden"
+        className="glass-navbar fixed inset-x-0 bottom-0 z-40 border-t border-slate-900/10 pb-[env(safe-area-inset-bottom)] dark:border-white/10 md:hidden"
       >
-        <div className="grid grid-cols-4 gap-1 px-2 py-1.5">
+        <div className={cn("grid gap-1 px-2 py-1.5", mobileColsClass)}>
           {mobileBottomNav.map((item) => {
             const Icon = item.icon;
             return (
@@ -313,13 +392,31 @@ export function DashboardLayout() {
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    "flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition",
-                    isActive ? "bg-primary/15 text-primary" : "text-muted-foreground",
+                    "relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-medium transition-colors duration-200",
+                    isActive
+                      ? "text-primary"
+                      : "text-muted-foreground hover:text-foreground",
                   )
                 }
               >
-                <Icon className="h-4 w-4" />
-                <span className="truncate">{item.mobileLabel}</span>
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <motion.span
+                        layoutId="mobile-bottom-nav-active"
+                        transition={
+                          prefersReduced
+                            ? { duration: 0 }
+                            : { type: "spring", stiffness: 420, damping: 32 }
+                        }
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-xl border border-primary/25 bg-primary/15 shadow-[inset_0_1px_0_0_rgba(212,175,55,0.2)]"
+                      />
+                    )}
+                    <Icon className="relative z-10 h-4 w-4 shrink-0" />
+                    <span className="relative z-10 max-w-full truncate">{item.mobileLabel}</span>
+                  </>
+                )}
               </NavLink>
             );
           })}

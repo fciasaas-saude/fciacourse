@@ -219,7 +219,7 @@ export function ProjectArchitecturePage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <Badge>Arquitetura Pedagógica</Badge>
-          <h1 className="mt-2 flex items-center gap-2 text-3xl font-black tracking-tight">
+          <h1 className="mt-2 flex items-center gap-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             <Layers className="h-7 w-7 text-primary" />
             {architecture?.title ?? project.project_name}
           </h1>
@@ -321,7 +321,7 @@ export function ProjectArchitecturePage() {
               {modules.map((mod, idx) => (
                 <div key={mod.id ?? idx} className="rounded-xl border border-border bg-surface/60 p-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-foreground">
+                    <h3 className="font-display font-semibold tracking-tight text-foreground">
                       Módulo {mod.module_number ?? idx + 1}: {mod.title}
                     </h3>
                     <span className="text-xs text-muted-foreground">

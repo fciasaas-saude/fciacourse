@@ -77,7 +77,7 @@ export function NewSourcePage() {
       <div className="flex items-center justify-between">
         <div>
           <Badge>Biblioteca de Fontes</Badge>
-          <h1 className="mt-2 text-3xl font-black tracking-tight">Nova Fonte</h1>
+          <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">Nova Fonte</h1>
         </div>
         <Button asChild variant="outline" size="sm">
           <Link to="/dashboard/sources">
