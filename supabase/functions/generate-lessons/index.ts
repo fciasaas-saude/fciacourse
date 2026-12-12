@@ -7,7 +7,8 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const DEFAULT_GATEWAY_URL = "https://iron-cody-api.fly.dev/v1/chat/completions";
+const DEFAULT_GATEWAY_URL = "https://api.cosmospro.dev/v1/chat/completions";
+const DEFAULT_MODEL_NAME = "claude-sonnet-4-5";
 
 interface GenerateLessonsRequest {
   course_id?: string;
@@ -64,16 +65,35 @@ serve(async (req) => {
       );
     }
 
-    const aiKey = Deno.env.get("OPENAI_API_KEY") || Deno.env.get("ANTHROPIC_API_KEY") || "";
-    const aiGatewayUrl = Deno.env.get("AI_GATEWAY_URL") || DEFAULT_GATEWAY_URL;
+    const admin = createClient(supabaseUrl, serviceRoleKey);
+
+    const { data: aiSettings } = await admin
+      .from("platform_ai_settings")
+      .select("gateway_url, api_key, model_name")
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const aiGatewayUrl =
+      aiSettings?.gateway_url || Deno.env.get("AI_GATEWAY_URL") || DEFAULT_GATEWAY_URL;
+    const aiKey =
+      aiSettings?.api_key ||
+      Deno.env.get("AI_GATEWAY_API_KEY") ||
+      Deno.env.get("OPENAI_API_KEY") ||
+      Deno.env.get("ANTHROPIC_API_KEY") ||
+      "";
+    const activeModel =
+      aiSettings?.model_name || Deno.env.get("AI_MODEL_NAME") || DEFAULT_MODEL_NAME;
+
     if (!aiKey) {
       return new Response(
-        JSON.stringify({ error: "Chave de IA não configurada nos secrets do Supabase." }),
+        JSON.stringify({
+          error:
+            "Chave de IA não configurada em platform_ai_settings nem nos secrets do Supabase.",
+        }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
-
-    const admin = createClient(supabaseUrl, serviceRoleKey);
 
     let modQuery = admin
       .from("course_modules")
@@ -170,7 +190,7 @@ Retorne APENAS JSON puro com:
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "lv3/claude-sonnet-5",
+          model: activeModel,
           stream: false,
           temperature: 0.4,
           messages: [
@@ -209,7 +229,7 @@ Retorne APENAS JSON puro com:
             sources_used: ragChunks.map((c) => c.chunk_index),
           },
           generation_metadata: {
-            model_name: "lv3/claude-sonnet-5",
+            model_name: activeModel,
             chunks_count: ragChunks.length,
             generated_at: new Date().toISOString(),
           },
