@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/lib/use-auth";
 import { useOrganization } from "@/lib/organization";
-import { getRoleBadgeLabel } from "@/lib/roles";
+import { getHumanRoleLabel, getRoleBadgeLabel } from "@/lib/roles";
 import { supabase } from "@/lib/supabase";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -116,7 +116,7 @@ export function ProfilePage() {
             <div>
               <h2 className="font-display text-lg font-semibold tracking-tight">Seu Perfil</h2>
               <p className="text-sm text-muted-foreground">
-                Dados vinculados à sua sessão no Supabase Auth.
+                Informações de identificação da sua conta corporativa.
               </p>
             </div>
 
@@ -238,7 +238,7 @@ export function ProfilePage() {
             Organizações Vinculadas
           </CardTitle>
           <CardDescription>
-            Isolamento multi-tenant via <code>organization_members</code>.
+            Ambientes corporativos aos quais sua conta possui acesso.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -256,10 +256,10 @@ export function ProfilePage() {
                       {m.organizations?.name ?? "Organização desconhecida"}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      slug: <code>{m.organizations?.slug ?? "—"}</code>
+                      Ambiente Corporativo Isolado
                     </p>
                   </div>
-                  <Badge>{m.role}</Badge>
+                  <Badge>{getHumanRoleLabel(m.role)}</Badge>
                 </li>
               ))}
             </ul>

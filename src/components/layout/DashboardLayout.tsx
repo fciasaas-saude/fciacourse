@@ -21,7 +21,7 @@ import {
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/lib/use-auth";
 import { useOrganization } from "@/lib/organization";
-import { getRoleBadgeLabel, type RoleTier } from "@/lib/roles";
+import { getHumanRoleLabel, getRoleBadgeLabel, type RoleTier } from "@/lib/roles";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -232,7 +232,7 @@ export function DashboardLayout() {
               >
                 {memberships.map((m) => (
                   <option key={m.organization_id} value={m.organization_id}>
-                    {m.organizations?.name ?? m.organization_id} ({m.role})
+                    {m.organizations?.name ?? m.organization_id} ({getHumanRoleLabel(m.role)})
                   </option>
                 ))}
               </Select>
@@ -241,7 +241,9 @@ export function DashboardLayout() {
                 <span className="truncate text-xs font-semibold text-foreground">
                   {activeMembership?.organizations?.name ?? "Organização"}
                 </span>
-                <Badge className="shrink-0 text-[9px]">{activeMembership?.role}</Badge>
+                <Badge className="shrink-0 text-[9px]">
+                  {getHumanRoleLabel(activeMembership?.role)}
+                </Badge>
               </div>
             )}
           </div>
@@ -307,12 +309,12 @@ export function DashboardLayout() {
 
   return (
     <div className="flex min-h-screen bg-background text-foreground transition-colors">
-      <aside className="hidden w-72 shrink-0 border-r border-border bg-surface/60 backdrop-blur-xl md:block">
+      <aside className="hidden w-72 shrink-0 border-r border-border bg-surface/60 backdrop-blur-xl print:hidden md:block">
         <div className="sticky top-0 h-screen overflow-y-auto">{sidebarContent}</div>
       </aside>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden">
+        <div className="fixed inset-0 z-50 flex print:hidden md:hidden">
           <div
             className="fixed inset-0 bg-black/70 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
@@ -324,7 +326,7 @@ export function DashboardLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="glass-navbar sticky top-0 z-40">
+        <header className="glass-navbar sticky top-0 z-40 print:hidden">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8">
             <div className="flex items-center gap-3">
               <button
@@ -365,7 +367,7 @@ export function DashboardLayout() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-28 sm:p-8 md:pb-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-28 sm:p-8 md:pb-8 print:max-w-none print:p-0">
           <motion.div
             key={location.pathname}
             initial={prefersReduced ? false : { opacity: 0, y: 6 }}
@@ -380,7 +382,7 @@ export function DashboardLayout() {
       {/* PWA Mobile Bottom Navigation */}
       <nav
         aria-label="Navegação inferior"
-        className="glass-navbar fixed inset-x-0 bottom-0 z-40 border-t border-slate-900/10 pb-[env(safe-area-inset-bottom)] dark:border-white/10 md:hidden"
+        className="glass-navbar fixed inset-x-0 bottom-0 z-40 border-t border-slate-900/10 pb-[env(safe-area-inset-bottom)] dark:border-white/10 print:hidden md:hidden"
       >
         <div className={cn("grid gap-1 px-2 py-1.5", mobileColsClass)}>
           {mobileBottomNav.map((item) => {

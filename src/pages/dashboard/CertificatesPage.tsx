@@ -67,7 +67,7 @@ export function CertificatesPage() {
           Meus Certificados
         </h1>
         <p className="text-sm text-muted-foreground">
-          Certificados emitidos em <code>certificates</code> após aprovação nas avaliações.
+          Credenciais digitais verificáveis emitidas após a conclusão e aprovação nos cursos.
         </p>
       </div>
 

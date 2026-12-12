@@ -50,7 +50,7 @@ export function BriefingsPage() {
             Briefings Pedagógicos
           </h1>
           <p className="text-sm text-muted-foreground">
-            Diretrizes reais de necessidade educacional em <code>briefings</code>.
+            Diretrizes estratégicas e diagnósticos de necessidade educacional da organização.
           </p>
         </div>
         <Button asChild>

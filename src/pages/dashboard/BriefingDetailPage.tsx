@@ -200,7 +200,7 @@ export function BriefingDetailPage() {
               Iniciar Projeto de Curso
             </CardTitle>
             <CardDescription>
-              Cria um registro em <code>course_projects</code> e abre a Arquitetura Pedagógica.
+              Inicia o projeto educacional e abre a estruturação pedagógica do curso.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -263,7 +263,7 @@ export function BriefingDetailPage() {
             Fontes Disponíveis na Organização ({sources.length})
           </CardTitle>
           <CardDescription>
-            Materiais reais da biblioteca que podem embasar este curso via RAG.
+            Documentos institucionais indexados disponíveis para embasar este curso.
           </CardDescription>
         </CardHeader>
         <CardContent>

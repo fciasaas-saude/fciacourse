@@ -148,7 +148,7 @@ export function CoursesPage() {
       } else {
         setFeedback(
           res?.message ??
-            `Geração concluída: ${res?.processed_count ?? 0} módulo(s) processado(s) via RAG + IA.`,
+            `Geração concluída: ${res?.processed_count ?? 0} módulo(s) processado(s) com inteligência artificial.`,
         );
       }
     }

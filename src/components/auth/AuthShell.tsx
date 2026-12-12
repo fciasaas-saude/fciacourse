@@ -13,7 +13,7 @@ const VALUE_PILLS = [
   {
     icon: Building2,
     title: "Ambientes Exclusivos por Organização",
-    description: "Isolamento multi-tenant com RLS estrito por instituição.",
+    description: "Ambiente exclusivo e seguro para cada empresa, clínica ou instituição.",
   },
   {
     icon: Ticket,
@@ -23,7 +23,7 @@ const VALUE_PILLS = [
   {
     icon: Award,
     title: "Tutor IA & Certificação Verificável",
-    description: "Aulas geradas por RAG com emissão automática de certificados.",
+    description: "Aulas personalizadas com inteligência artificial e certificação automática.",
   },
 ];
 
@@ -67,7 +67,7 @@ export function AuthShell({ badge, title, subtitle, children }: AuthShellProps) 
           </div>
 
           <div className="space-y-3">
-            <h1 className="font-display text-3xl font-semibold tracking-tight text-white sm:text-5xl lg:leading-[1.08]">
+            <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-white sm:text-5xl lg:leading-[1.08]">
               Do caos à{" "}
               <span className="bg-gradient-to-r from-[#D4AF37] via-[#F3E5AB] to-[#D4AF37] bg-clip-text text-transparent">
                 autoridade.
@@ -119,12 +119,15 @@ export function AuthShell({ badge, title, subtitle, children }: AuthShellProps) 
               <span className="inline-flex items-center rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-[#D4AF37]">
                 {badge}
               </span>
-              <h2 className="font-display text-2xl font-semibold tracking-tight text-white">{title}</h2>
+              <h2 className="font-display text-2xl font-medium tracking-[-0.03em] text-white">{title}</h2>
               <p className="text-sm text-slate-400">{subtitle}</p>
             </div>
 
             {children}
           </div>
+          <p className="mt-4 text-center text-xs tracking-wide text-slate-400/90">
+            Ambiente Corporativo Isolado &bull; Certificação Verificável
+          </p>
         </motion.div>
       </div>
     </div>

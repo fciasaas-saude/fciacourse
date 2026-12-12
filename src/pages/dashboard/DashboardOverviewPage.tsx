@@ -19,6 +19,7 @@ import {
 import { useAuth } from "@/lib/use-auth";
 import { useOrganization } from "@/lib/organization";
 import { useTeamMetrics } from "@/lib/use-team-metrics";
+import { getHumanRoleLabel } from "@/lib/roles";
 import { supabase } from "@/lib/supabase";
 import type { CourseArchitecture, CourseModule, Enrollment } from "@/types/domain";
 import { Badge } from "@/components/ui/badge";
@@ -216,7 +217,7 @@ export function DashboardOverviewPage() {
     {
       step: 1,
       title: "Sincronizar Fontes",
-      description: "Acervo e fichas RAG indexadas",
+      description: "Documentos institucionais indexados",
       to: factoryStats.sources === 0 ? "/dashboard/sources/new" : "/dashboard/sources",
       done: factoryStats.sources > 0,
       meta: `${factoryStats.sources} fonte(s)`,
@@ -272,7 +273,7 @@ export function DashboardOverviewPage() {
           </h1>
           <p className="text-sm text-muted-foreground">
             {roleTier === "factory"
-              ? "Visão completa da fábrica de cursos, fontes RAG, briefings e administração."
+              ? "Visão consolidada do acervo corporativo, diagnósticos pedagógicos, cursos e governança."
               : roleTier === "supervisor"
                 ? "Acompanhe o engajamento da equipe, resgate de vouchers, notas de avaliação e certificados."
                 : "Continue seus módulos, converse com a estrutura pedagógica e acompanhe seus certificados."}
@@ -605,7 +606,7 @@ export function DashboardOverviewPage() {
                       <div>
                         <p className="font-semibold text-foreground">{m.displayName}</p>
                         <p className="text-xs text-muted-foreground tabular-nums">
-                          {m.role} &bull; {m.enrolledCoursesCount} curso(s) &bull;{" "}
+                          {getHumanRoleLabel(m.role)} &bull; {m.enrolledCoursesCount} curso(s) &bull;{" "}
                           {m.certificatesCount} certificado(s)
                         </p>
                       </div>

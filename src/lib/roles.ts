@@ -47,6 +47,27 @@ export function getRoleBadgeLabel(tier: RoleTier): string {
   }
 }
 
+export function getHumanRoleLabel(role: AppRole | string | null | undefined): string {
+  switch (role) {
+    case "super_admin":
+      return "Diretor Master";
+    case "content_director":
+      return "Diretor de Conteúdo";
+    case "editor":
+    case "researcher":
+      return "Produção Editorial";
+    case "owner":
+    case "admin":
+    case "client_admin":
+    case "client_reviewer":
+      return "Gestor";
+    case "member":
+    case "student":
+    default:
+      return "Colaborador";
+  }
+}
+
 export function canManageVouchers(role: AppRole | null, isSuperAdmin: boolean): boolean {
   return isSuperAdmin || role === "super_admin" || role === "content_director";
 }

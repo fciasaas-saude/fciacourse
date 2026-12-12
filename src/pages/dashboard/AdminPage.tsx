@@ -309,8 +309,7 @@ export function AdminPage() {
           </div>
           <CardTitle>Acesso Restrito</CardTitle>
           <CardDescription>
-            Esta área é exclusiva do Super Admin Master ({SUPER_ADMIN_EMAIL}) ou membros com papel{" "}
-            <code>super_admin</code>.
+            Esta área é exclusiva do Diretor Master ({SUPER_ADMIN_EMAIL}).
           </CardDescription>
         </CardHeader>
         <CardContent>

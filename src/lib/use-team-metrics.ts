@@ -158,7 +158,7 @@ export function useTeamMetrics(orgId: string | null, enabled: boolean): TeamMetr
         attemptsByEnrollment.set(att.enrollment_id, arr);
       }
 
-      const computedMembers: TeamMemberProgress[] = rawMembers.map((member) => {
+      const computedMembers: TeamMemberProgress[] = rawMembers.map((member, index) => {
         const userEnrollments = enrollmentList.filter((e) => e.user_id === member.user_id);
         let totalModules = 0;
         let completedModules = 0;
@@ -191,8 +191,7 @@ export function useTeamMetrics(orgId: string | null, enabled: boolean): TeamMetr
 
         return {
           userId: member.user_id,
-          displayName:
-            profileMap.get(member.user_id) ?? `Integrante #${member.user_id.slice(0, 8)}`,
+          displayName: profileMap.get(member.user_id) ?? `Colaborador ${index + 1}`,
           role: member.role,
           joinedAt: member.joined_at ?? member.invited_at,
           enrolledCoursesCount: userEnrollments.length,

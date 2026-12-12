@@ -108,7 +108,7 @@ export function ProjectsPage() {
             Projetos de Curso
           </h1>
           <p className="text-sm text-muted-foreground">
-            Projetos persistidos em <code>course_projects</code> vinculados aos briefings da organização.
+            Iniciativas de formação corporativa vinculadas aos briefings aprovados da organização.
           </p>
         </div>
         <Button onClick={() => setShowCreate((v) => !v)}>
@@ -127,7 +127,7 @@ export function ProjectsPage() {
           <CardHeader>
             <CardTitle>Criar Projeto a partir de Briefing</CardTitle>
             <CardDescription>
-              Todo projeto em <code>course_projects</code> referencia um briefing existente.
+              Selecione o briefing de origem para estruturar a jornada do curso.
             </CardDescription>
           </CardHeader>
           <CardContent>

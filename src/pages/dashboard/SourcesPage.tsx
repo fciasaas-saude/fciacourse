@@ -144,14 +144,14 @@ export function SourcesPage() {
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
-          <Badge>Biblioteca &amp; RAG</Badge>
+          <Badge>Acervo &amp; Documentos</Badge>
           <h1 className="mt-2 flex items-center gap-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             <BookOpen className="h-7 w-7 text-primary" />
             Biblioteca de Conhecimento
           </h1>
           <p className="text-sm text-muted-foreground">
-            Fontes reais em <code>knowledge_sources</code> sincronizadas via Google Drive e indexadas em{" "}
-            <code>source_chunks</code>.
+            Documentos institucionais sincronizados do Google Drive e indexados para embasar seus
+            cursos.
           </p>
         </div>
 
@@ -329,7 +329,7 @@ export function SourcesPage() {
           <CardHeader className="flex flex-row items-start justify-between gap-4">
             <div>
               <CardTitle>Fichas de Conhecimento: {selectedSource.title}</CardTitle>
-              <CardDescription>Registros em <code>source_knowledge_cards</code></CardDescription>
+              <CardDescription>Síntese pedagógica extraída automaticamente do documento.</CardDescription>
             </div>
             <Button variant="ghost" size="sm" onClick={() => setSelectedSource(null)}>
               Fechar

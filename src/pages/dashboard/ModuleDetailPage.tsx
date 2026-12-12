@@ -79,7 +79,7 @@ export function ModuleDetailPage() {
       if (payload?.error) {
         setError(payload.error);
       } else {
-        setFeedback("Conteúdo do módulo gerado e salvo em module_versions!");
+        setFeedback("Conteúdo do módulo gerado e salvo com sucesso!");
         await loadModule();
       }
     }
@@ -233,7 +233,8 @@ export function ModuleDetailPage() {
         <Card>
           <CardContent className="py-12 text-center text-sm text-muted-foreground">
             Nenhuma versão de conteúdo gerada ainda. Clique em{" "}
-            <strong>Gerar Aula com IA</strong> para criar o material a partir do RAG da organização.
+            <strong>Gerar Aula com IA</strong> para criar o material a partir do acervo da
+            organização.
           </CardContent>
         </Card>
       ) : (
@@ -368,7 +369,7 @@ export function ModuleDetailPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Conteúdo Completo da Aula (Markdown)</CardTitle>
-                <CardDescription>Gerado por IA e salvo em <code>content_markdown</code></CardDescription>
+                <CardDescription>Conteúdo editorial completo preparado para estudo.</CardDescription>
               </CardHeader>
               <CardContent>
                 <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-foreground">

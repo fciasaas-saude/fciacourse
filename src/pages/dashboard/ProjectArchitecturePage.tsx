@@ -169,7 +169,9 @@ export function ProjectArchitecturePage() {
     if (modErr) {
       setError(`Arquitetura criada, mas erro ao criar módulos: ${modErr.message}`);
     } else {
-      setFeedback(`Arquitetura v${nextVersion} e ${modulesToInsert.length} módulos gravados no Supabase.`);
+      setFeedback(
+        `Arquitetura v${nextVersion} com ${modulesToInsert.length} módulos publicada com sucesso.`,
+      );
     }
 
     await loadData();
@@ -308,7 +310,7 @@ export function ProjectArchitecturePage() {
               <div>
                 <CardTitle>Estrutura de Módulos ({modules.length})</CardTitle>
                 <CardDescription>
-                  Módulos sincronizados em <code>course_modules</code> para geração de aulas com IA.
+                  Módulos estruturados e prontos para produção assistida de aulas.
                 </CardDescription>
               </div>
               <Button asChild size="sm">
