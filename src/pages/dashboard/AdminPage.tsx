@@ -59,7 +59,7 @@ interface TelemetryState {
   error: string | null;
 }
 
-const DEFAULT_GATEWAY_URL = "https://api.cosmospro.dev/v1/chat/completions";
+const DEFAULT_GATEWAY_URL = "https://br1-api.cosmospro.dev/v1/messages";
 const DEFAULT_MODEL_NAME = "claude-sonnet-4-5";
 
 export function AdminPage() {
@@ -421,10 +421,13 @@ export function AdminPage() {
                 icon={<Globe className="h-4 w-4" />}
                 value={gatewayUrl}
                 onChange={(e) => setGatewayUrl(e.target.value)}
-                placeholder="https://api.cosmospro.dev/v1/chat/completions"
+                placeholder="https://br1-api.cosmospro.dev/v1/messages"
                 className="border-border bg-background/70 text-foreground"
                 required
               />
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                CosmosPRO (<code>/v1/messages</code>) e OpenAI (<code>/v1/chat/completions</code>) detectados automaticamente.
+              </p>
             </div>
 
             <div>

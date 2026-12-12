@@ -1,14 +1,12 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { callAiCompletion, resolveAiConfig } from "../_shared/ai-client.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-
-const DEFAULT_GATEWAY_URL = "https://api.cosmospro.dev/v1/chat/completions";
-const DEFAULT_MODEL_NAME = "claude-sonnet-4-5";
 
 interface GenerateLessonsRequest {
   course_id?: string;
@@ -66,26 +64,9 @@ serve(async (req) => {
     }
 
     const admin = createClient(supabaseUrl, serviceRoleKey);
+    const aiConfig = await resolveAiConfig(admin);
 
-    const { data: aiSettings } = await admin
-      .from("platform_ai_settings")
-      .select("gateway_url, api_key, model_name")
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    const aiGatewayUrl =
-      aiSettings?.gateway_url || Deno.env.get("AI_GATEWAY_URL") || DEFAULT_GATEWAY_URL;
-    const aiKey =
-      aiSettings?.api_key ||
-      Deno.env.get("AI_GATEWAY_API_KEY") ||
-      Deno.env.get("OPENAI_API_KEY") ||
-      Deno.env.get("ANTHROPIC_API_KEY") ||
-      "";
-    const activeModel =
-      aiSettings?.model_name || Deno.env.get("AI_MODEL_NAME") || DEFAULT_MODEL_NAME;
-
-    if (!aiKey) {
+    if (!aiConfig.apiKey) {
       return new Response(
         JSON.stringify({
           error:
@@ -121,7 +102,6 @@ serve(async (req) => {
     };
     const organizationId = firstArch.course_projects.organization_id;
 
-    // Verificar permissão do usuário na organização (ou super_admin)
     const { data: membership } = await admin
       .from("organization_members")
       .select("role")
@@ -183,31 +163,24 @@ Retorne APENAS JSON puro com:
 
       const userPrompt = `MÓDULO: ${mod.title}\nOBJETIVO: ${mod.learning_objective}\nDESCRIÇÃO: ${mod.description ?? ""}\n\nRAG DA ORGANIZAÇÃO:\n${ragContext || "Sem chunks indexados; use rigor técnico executivo."}`;
 
-      const aiRes = await fetch(aiGatewayUrl, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${aiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: activeModel,
-          stream: false,
-          temperature: 0.4,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt },
-          ],
-        }),
+      const aiResult = await callAiCompletion({
+        config: aiConfig,
+        system: systemPrompt,
+        messages: [{ role: "user", content: userPrompt }],
+        maxTokens: 3200,
+        temperature: 0.4,
+        timeoutMs: 60000,
       });
 
-      const aiData = await aiRes.json();
-      const rawContent = aiData.choices?.[0]?.message?.content;
-      if (!rawContent) {
-        errorsLog.push({ module: mod.title, reason: "Resposta vazia do gateway de IA." });
+      if (!aiResult.ok || !aiResult.text) {
+        errorsLog.push({
+          module: mod.title,
+          reason: aiResult.error || "Resposta vazia do gateway de IA.",
+        });
         continue;
       }
 
-      const cleanJson = rawContent.replace(/```json/gi, "").replace(/```/g, "").trim();
+      const cleanJson = aiResult.text.replace(/```json/gi, "").replace(/```/g, "").trim();
       let generated: Record<string, unknown>;
       try {
         generated = JSON.parse(cleanJson);
@@ -229,7 +202,8 @@ Retorne APENAS JSON puro com:
             sources_used: ragChunks.map((c) => c.chunk_index),
           },
           generation_metadata: {
-            model_name: activeModel,
+            model_name: aiResult.model,
+            protocol: aiResult.protocol,
             chunks_count: ragChunks.length,
             generated_at: new Date().toISOString(),
           },

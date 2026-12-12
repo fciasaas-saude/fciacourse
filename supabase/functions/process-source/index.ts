@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { create, getNumericDate } from "https://deno.land/x/djwt@v2.8/mod.ts";
 import { Buffer } from "node:buffer";
 import pdfParse from "npm:pdf-parse@1.1.1";
+import { callAiCompletion, resolveAiConfig } from "../_shared/ai-client.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -93,20 +94,7 @@ serve(async (req) => {
     currentSourceId = source_id;
 
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
-
-    const { data: aiSettings } = await supabase
-      .from("platform_ai_settings")
-      .select("gateway_url, api_key, model_name")
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    const gatewayUrl = aiSettings?.gateway_url || Deno.env.get("AI_GATEWAY_URL") || "";
-    const gatewayApiKey =
-      aiSettings?.api_key || Deno.env.get("AI_GATEWAY_API_KEY") || "";
-    const configuredModel =
-      aiSettings?.model_name || Deno.env.get("AI_MODEL_NAME") || "claude-sonnet-4-5";
+    const aiConfig = await resolveAiConfig(supabase);
 
     await supabase
       .from("knowledge_sources")
@@ -160,12 +148,7 @@ serve(async (req) => {
       .maybeSingle();
 
     const nextVersion = (latestCard?.version ?? 0) + 1;
-    const useGateway = Boolean(gatewayUrl && gatewayApiKey);
-    const modelName = useGateway
-      ? configuredModel
-      : ANTHROPIC_API_KEY
-        ? "claude-3-haiku-20240307"
-        : "fallback-extractor";
+    let modelName = aiConfig.apiKey ? aiConfig.modelName : "fallback-extractor";
 
     let cardFields = {
       thesis: `Tese extraída de "${source.title}" (${totalPages} páginas).`,
@@ -179,27 +162,18 @@ serve(async (req) => {
 
     const cardPrompt = `Retorne APENAS um JSON válido com os campos: thesis (string), teaching_goal (string), principles (array de strings), concepts (array de objetos {concept, definition}), method_summary (objeto {summary, steps}), limitations (array de strings), fcia_direction (string). Texto:\n\n${rawText.substring(0, 12000)}`;
 
-    if (useGateway && rawText.trim().length > 0) {
-      const gwRes = await fetch(gatewayUrl, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${gatewayApiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: configuredModel,
-          stream: false,
-          temperature: 0.2,
-          messages: [{ role: "user", content: cardPrompt }],
-        }),
+    if (aiConfig.apiKey && rawText.trim().length > 0) {
+      const aiRes = await callAiCompletion({
+        config: aiConfig,
+        messages: [{ role: "user", content: cardPrompt }],
+        maxTokens: 1500,
+        temperature: 0.2,
+        timeoutMs: 45000,
       });
 
-      if (gwRes.ok) {
-        const gwData = await gwRes.json();
-        const rawJson = (gwData.choices?.[0]?.message?.content ?? "")
-          .replace(/```json/gi, "")
-          .replace(/```/g, "")
-          .trim();
+      if (aiRes.ok && aiRes.text) {
+        modelName = aiRes.model || modelName;
+        const rawJson = aiRes.text.replace(/```json/gi, "").replace(/```/g, "").trim();
         try {
           const parsed = JSON.parse(rawJson);
           cardFields = {
@@ -222,56 +196,6 @@ serve(async (req) => {
           };
         } catch (parseErr) {
           console.error("Gateway JSON parse falhou:", parseErr);
-        }
-      }
-    } else if (ANTHROPIC_API_KEY && rawText.trim().length > 0) {
-      const claudeRes = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: {
-          "x-api-key": ANTHROPIC_API_KEY,
-          "anthropic-version": "2023-06-01",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          model: modelName,
-          max_tokens: 1500,
-          messages: [
-            {
-              role: "user",
-              content: cardPrompt,
-            },
-          ],
-        }),
-      });
-
-      if (claudeRes.ok) {
-        const claudeData = await claudeRes.json();
-        const rawJson = (claudeData.content?.[0]?.text ?? "")
-          .replace(/```json/gi, "")
-          .replace(/```/g, "")
-          .trim();
-        try {
-          const parsed = JSON.parse(rawJson);
-          cardFields = {
-            thesis: parsed.thesis || parsed.central_thesis || cardFields.thesis,
-            teaching_goal: parsed.teaching_goal || cardFields.teaching_goal,
-            principles: Array.isArray(parsed.principles) ? parsed.principles : [],
-            concepts: Array.isArray(parsed.concepts)
-              ? parsed.concepts
-              : Array.isArray(parsed.key_concepts)
-                ? parsed.key_concepts
-                : [],
-            method_summary:
-              typeof parsed.method_summary === "object" && parsed.method_summary !== null
-                ? parsed.method_summary
-                : parsed.method
-                  ? { summary: parsed.method }
-                  : {},
-            limitations: Array.isArray(parsed.limitations) ? parsed.limitations : [],
-            fcia_direction: parsed.fcia_direction || cardFields.fcia_direction,
-          };
-        } catch (parseErr) {
-          console.error("Claude JSON parse falhou:", parseErr);
         }
       }
     }
