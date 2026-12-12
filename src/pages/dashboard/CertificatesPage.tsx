@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Award, CheckCircle2, Loader2, Search } from "lucide-react";
+import { Link } from "react-router-dom";
+import {
+  Award,
+  Check,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  Loader2,
+  Search,
+  Share2,
+} from "lucide-react";
 import { useAuth } from "@/lib/use-auth";
+import { useOrganization } from "@/lib/organization";
+import { buildLinkedInCertificationUrl, getPublicCertificateUrl } from "@/lib/certificates";
 import { supabase } from "@/lib/supabase";
 import type { Certificate } from "@/types/domain";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +23,7 @@ import { Input } from "@/components/ui/form-fields";
 
 export function CertificatesPage() {
   const { user } = useAuth();
+  const { activeMembership } = useOrganization();
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -18,6 +31,7 @@ export function CertificatesPage() {
   const [verifyCode, setVerifyCode] = useState("");
   const [verifiedCert, setVerifiedCert] = useState<Certificate | null | undefined>(undefined);
   const [verifying, setVerifying] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const loadCertificates = useCallback(async () => {
     if (!supabase || !user) {
@@ -58,6 +72,21 @@ export function CertificatesPage() {
     setVerifying(false);
   }
 
+  async function handleCopyCertificateLink(cert: Certificate) {
+    const publicUrl = getPublicCertificateUrl(cert.verification_code);
+    try {
+      await navigator.clipboard.writeText(publicUrl);
+      setCopiedId(cert.id);
+      window.setTimeout(() => {
+        setCopiedId((current) => (current === cert.id ? null : current));
+      }, 2200);
+    } catch {
+      setCopiedId(null);
+    }
+  }
+
+  const orgName = activeMembership?.organizations?.name ?? "FCIA Course";
+
   return (
     <div className="space-y-8">
       <div>
@@ -91,16 +120,27 @@ export function CertificatesPage() {
               className="max-w-sm font-mono uppercase"
             />
             <Button type="submit" disabled={verifying} variant="outline">
-              {verifying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+              {verifying ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Search className="h-4 w-4" />
+              )}
               Verificar
             </Button>
           </form>
           {verifiedCert && (
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">
-              <CheckCircle2 className="h-4 w-4" />
-              Válido: <strong>{verifiedCert.course_architectures?.title ?? "Curso FCIA"}</strong> — Nota{" "}
-              {verifiedCert.final_score}% em{" "}
-              {new Date(verifiedCert.completion_date).toLocaleDateString("pt-BR")}.
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">
+              <span className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                Válido: <strong>{verifiedCert.course_architectures?.title ?? "Curso FCIA"}</strong>{" "}
+                — Nota {verifiedCert.final_score}% em{" "}
+                {new Date(verifiedCert.completion_date).toLocaleDateString("pt-BR")}.
+              </span>
+              <Button asChild size="sm" variant="outline">
+                <Link to={`/certificado/${verifiedCert.verification_code}`}>
+                  Abrir Diploma <ExternalLink className="h-3.5 w-3.5" />
+                </Link>
+              </Button>
             </div>
           )}
           {verifiedCert === null && (
@@ -116,30 +156,77 @@ export function CertificatesPage() {
       ) : certificates.length === 0 ? (
         <Card>
           <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            Nenhum certificado emitido ainda. Complete cursos e avaliações para receber seus certificados.
+            Nenhum certificado emitido ainda. Complete cursos e avaliações para receber seus
+            certificados.
           </CardContent>
         </Card>
       ) : (
         <div className="grid gap-5 md:grid-cols-2">
-          {certificates.map((cert) => (
-            <GlassCard3D key={cert.id} className="rounded-2xl p-6">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <Badge>Certificado Oficial</Badge>
-                  <span className="font-mono text-xs text-primary">{cert.verification_code}</span>
+          {certificates.map((cert) => {
+            const courseTitle = cert.course_architectures?.title ?? "Curso FCIA";
+            const publicUrl = getPublicCertificateUrl(cert.verification_code);
+            const linkedInUrl = buildLinkedInCertificationUrl({
+              courseTitle,
+              organizationName: orgName,
+              issuedAt: cert.issued_at || cert.completion_date,
+              certificateCode: cert.verification_code,
+              publicUrl,
+            });
+            const isCopied = copiedId === cert.id;
+
+            return (
+              <GlassCard3D key={cert.id} className="rounded-2xl p-6">
+                <div className="flex h-full flex-col justify-between gap-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge>Certificado Oficial</Badge>
+                      <span className="font-mono text-xs text-primary">
+                        {cert.verification_code}
+                      </span>
+                    </div>
+                    <h2 className="font-display text-xl font-semibold tracking-tight text-foreground">
+                      {courseTitle}
+                    </h2>
+                    <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
+                      <span>Nota Final: {cert.final_score}%</span>
+                      <span>
+                        Concluído em: {new Date(cert.completion_date).toLocaleDateString("pt-BR")}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
+                    <Button asChild size="sm">
+                      <Link to={`/certificado/${cert.verification_code}`}>
+                        <ExternalLink className="h-3.5 w-3.5" /> Abrir Diploma
+                      </Link>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleCopyCertificateLink(cert)}
+                    >
+                      {isCopied ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-400" /> Copiado!
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" /> Copiar Link
+                        </>
+                      )}
+                    </Button>
+                    <Button asChild variant="outline" size="sm">
+                      <a href={linkedInUrl} target="_blank" rel="noopener noreferrer">
+                        <Share2 className="h-3.5 w-3.5" /> LinkedIn
+                      </a>
+                    </Button>
+                  </div>
                 </div>
-                <h2 className="font-display text-xl font-semibold tracking-tight text-foreground">
-                  {cert.course_architectures?.title ?? "Curso FCIA"}
-                </h2>
-                <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
-                  <span>Nota Final: {cert.final_score}%</span>
-                  <span>
-                    Concluído em: {new Date(cert.completion_date).toLocaleDateString("pt-BR")}
-                  </span>
-                </div>
-              </div>
-            </GlassCard3D>
-          ))}
+              </GlassCard3D>
+            );
+          })}
         </div>
       )}
     </div>

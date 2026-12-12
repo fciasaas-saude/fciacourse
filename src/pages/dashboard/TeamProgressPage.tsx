@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { GlassCard3D } from "@/components/ui/GlassCard3D";
+import { OrgBrandMark } from "@/components/ui/OrgBrandMark";
 import { cn } from "@/lib/utils";
 
 function getMemberStatus(member: TeamMemberProgress): {
@@ -39,7 +40,7 @@ function getMemberStatus(member: TeamMemberProgress): {
 }
 
 export function TeamProgressPage() {
-  const { activeOrgId, activeMembership, roleTier } = useOrganization();
+  const { activeOrgId, activeMembership, roleTier, orgAccent, orgLogoUrl } = useOrganization();
   const enabled = roleTier === "supervisor" || roleTier === "factory";
   const { members, vouchers, certificates, stats, loading, error } = useTeamMetrics(
     activeOrgId,
@@ -410,14 +411,28 @@ export function TeamProgressPage() {
 
       {/* DEDICATED PRINTABLE EXECUTIVE REPORT (@media print) */}
       <section className="hidden space-y-6 text-slate-900 print:block">
-        <header className="flex items-end justify-between border-b-2 border-slate-900 pb-4">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-700">
-              FCIA Course Engine &bull; Relatório Executivo
-            </p>
-            <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-slate-900">
-              Desempenho &amp; Capacitação — {organizationName}
-            </h1>
+        <header
+          className="flex items-end justify-between border-b-2 pb-4"
+          style={{ borderBottomColor: orgAccent }}
+        >
+          <div className="flex items-center gap-3.5">
+            <OrgBrandMark
+              logoUrl={orgLogoUrl}
+              name={organizationName}
+              accentColor={orgAccent}
+              size="md"
+            />
+            <div>
+              <p
+                className="text-[11px] font-semibold uppercase tracking-[0.2em]"
+                style={{ color: orgAccent }}
+              >
+                FCIA Course Engine &bull; Relatório Executivo
+              </p>
+              <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-slate-900">
+                Desempenho &amp; Capacitação — {organizationName}
+              </h1>
+            </div>
           </div>
           <div className="text-right text-xs text-slate-600 tabular-nums">
             <p>Emitido em {emittedAt}</p>

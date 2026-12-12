@@ -29,6 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { GlassCard3D } from "@/components/ui/GlassCard3D";
+import { WhiteLabelSettingsCard } from "@/components/admin/WhiteLabelSettingsCard";
 import { IconInput, Label, PasswordInput } from "@/components/ui/form-fields";
 
 interface AdminCounts {
@@ -489,6 +490,9 @@ export function AdminPage() {
           </form>
         </div>
       </GlassCard3D>
+
+      {/* Identidade Visual (White-Label) */}
+      <WhiteLabelSettingsCard />
 
       {/* Telemetria & Saúde do Banco (Zordbot SRE) */}
       <GlassCard3D className="rounded-3xl p-6 sm:p-8" disabled>

@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { GlassCard3D } from "@/components/ui/GlassCard3D";
+import { WhiteLabelSettingsCard } from "@/components/admin/WhiteLabelSettingsCard";
 import { Input, Label, PasswordInput } from "@/components/ui/form-fields";
 
 export function ProfilePage() {
@@ -230,6 +231,8 @@ export function ProfilePage() {
           </div>
         </GlassCard3D>
       </div>
+
+      {roleTier === "supervisor" && <WhiteLabelSettingsCard />}
 
       <Card>
         <CardHeader>

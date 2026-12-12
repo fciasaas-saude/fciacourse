@@ -10,6 +10,7 @@ import { LoginPage } from "@/pages/auth/LoginPage";
 import { SignupPage } from "@/pages/auth/SignupPage";
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
 import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage";
+import { PublicCertificatePage } from "@/pages/PublicCertificatePage";
 import { DashboardOverviewPage } from "@/pages/dashboard/DashboardOverviewPage";
 import { TeamProgressPage } from "@/pages/dashboard/TeamProgressPage";
 import { AdminPage } from "@/pages/dashboard/AdminPage";
@@ -47,6 +48,7 @@ export function App() {
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/certificado/:code" element={<PublicCertificatePage />} />
 
             <Route
               path="/dashboard"

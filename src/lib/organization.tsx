@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/use-auth";
 import { resolveRoleTier, type AppRole, type RoleTier } from "@/lib/roles";
 
 export const SUPER_ADMIN_EMAIL = "fciaoficial@gmail.com";
+export const DEFAULT_ORG_ACCENT = "#EAB308";
 
 export type { AppRole, RoleTier };
 
@@ -11,6 +12,8 @@ export interface OrganizationInfo {
   id: string;
   name: string;
   slug: string;
+  logo_url?: string | null;
+  primary_color?: string | null;
 }
 
 export interface OrganizationMembership {
@@ -37,6 +40,8 @@ interface OrganizationContextValue {
   activeRole: AppRole | null;
   roleTier: RoleTier;
   isSuperAdmin: boolean;
+  orgAccent: string;
+  orgLogoUrl: string | null;
   loading: boolean;
   error: string | null;
   setActiveOrgId: (orgId: string) => void;
@@ -53,6 +58,8 @@ const OrganizationContext = createContext<OrganizationContextValue>({
   activeRole: null,
   roleTier: "student",
   isSuperAdmin: false,
+  orgAccent: DEFAULT_ORG_ACCENT,
+  orgLogoUrl: null,
   loading: true,
   error: null,
   setActiveOrgId: () => {},
@@ -83,7 +90,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     setError(null);
 
     try {
-      const [profileRes, memberRes] = await Promise.all([
+      const [profileRes, memberBrandRes] = await Promise.all([
         supabase
           .from("profiles")
           .select("id, display_name, created_at, updated_at")
@@ -91,20 +98,33 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
           .maybeSingle(),
         supabase
           .from("organization_members")
-          .select("id, organization_id, role, invited_at, joined_at, organizations(id, name, slug)")
+          .select(
+            "id, organization_id, role, invited_at, joined_at, organizations(id, name, slug, logo_url, primary_color)",
+          )
           .eq("user_id", user.id),
       ]);
 
       if (profileRes.error) {
         throw new Error(profileRes.error.message);
       }
-      if (memberRes.error) {
-        throw new Error(memberRes.error.message);
+
+      let memberData = memberBrandRes.data;
+      if (memberBrandRes.error) {
+        // Fallback when white-label columns haven't been migrated yet
+        const fallbackRes = await supabase
+          .from("organization_members")
+          .select("id, organization_id, role, invited_at, joined_at, organizations(id, name, slug)")
+          .eq("user_id", user.id);
+
+        if (fallbackRes.error) {
+          throw new Error(fallbackRes.error.message);
+        }
+        memberData = fallbackRes.data as unknown as typeof memberBrandRes.data;
       }
 
       setProfile((profileRes.data as UserProfile | null) ?? null);
 
-      const rawMemberships = (memberRes.data ?? []) as unknown as Array<{
+      const rawMemberships = (memberData ?? []) as unknown as Array<{
         id: string;
         organization_id: string;
         role: AppRole;
@@ -161,6 +181,14 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     memberships.some((m) => m.role === "super_admin");
   const roleTier = resolveRoleTier(activeRole, isSuperAdmin);
 
+  const orgAccent = activeMembership?.organizations?.primary_color?.trim() || DEFAULT_ORG_ACCENT;
+  const orgLogoUrl = activeMembership?.organizations?.logo_url?.trim() || null;
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.style.setProperty("--org-accent", orgAccent);
+  }, [orgAccent]);
+
   return (
     <OrganizationContext.Provider
       value={{
@@ -171,6 +199,8 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
         activeRole,
         roleTier,
         isSuperAdmin,
+        orgAccent,
+        orgLogoUrl,
         loading: authLoading || loading,
         error,
         setActiveOrgId,

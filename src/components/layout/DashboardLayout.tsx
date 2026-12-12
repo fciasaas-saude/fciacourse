@@ -25,6 +25,7 @@ import { getHumanRoleLabel, getRoleBadgeLabel, type RoleTier } from "@/lib/roles
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { OrgBrandMark } from "@/components/ui/OrgBrandMark";
 import { Select } from "@/components/ui/form-fields";
 import { cn } from "@/lib/utils";
 
@@ -117,6 +118,8 @@ export function DashboardLayout() {
     activeMembership,
     roleTier,
     isSuperAdmin,
+    orgAccent,
+    orgLogoUrl,
     setActiveOrgId,
   } = useOrganization();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -191,20 +194,27 @@ export function DashboardLayout() {
         ? "grid-cols-4"
         : "grid-cols-3";
   const roleBadgeLabel = getRoleBadgeLabel(roleTier);
+  const activeOrgName = activeMembership?.organizations?.name ?? "FCIA Course";
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between p-5">
       <div className="space-y-6">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary font-display font-semibold text-primary-foreground shadow-lg shadow-primary/20">
-              FC
-            </div>
-            <div>
-              <span className="block font-display font-semibold tracking-tight text-foreground">
-                FCIA Course
+            <OrgBrandMark
+              logoUrl={orgLogoUrl}
+              name={activeOrgName}
+              accentColor={orgAccent}
+              size="sm"
+            />
+            <div className="min-w-0">
+              <span className="block truncate font-display font-semibold tracking-tight text-foreground">
+                {activeOrgName}
               </span>
-              <span className="text-[10px] font-semibold uppercase tracking-widest text-primary">
+              <span
+                className="text-[10px] font-semibold uppercase tracking-widest"
+                style={{ color: orgAccent }}
+              >
                 {roleBadgeLabel}
               </span>
             </div>
@@ -338,8 +348,15 @@ export function DashboardLayout() {
                 <Menu className="h-5 w-5" />
               </button>
               <div className="flex items-center gap-2.5 text-sm font-medium text-muted-foreground">
-                <span className="font-display font-semibold tracking-tight text-foreground">
-                  FCIA Course Engine
+                <OrgBrandMark
+                  logoUrl={orgLogoUrl}
+                  name={activeOrgName}
+                  accentColor={orgAccent}
+                  size="sm"
+                  className="h-7 w-7 rounded-lg md:hidden"
+                />
+                <span className="truncate font-display font-semibold tracking-tight text-foreground">
+                  {activeMembership?.organizations?.name ?? "FCIA Course Engine"}
                 </span>
                 <Badge className="hidden sm:inline-flex">{roleBadgeLabel}</Badge>
               </div>

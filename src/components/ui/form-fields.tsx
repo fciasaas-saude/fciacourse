@@ -22,21 +22,21 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
 
 interface IconInputProps extends InputHTMLAttributes<HTMLInputElement> {
   icon: ReactNode;
+  variant?: "auth" | "dashboard";
 }
 
-export function IconInput({ icon, className, ...props }: IconInputProps) {
+export function IconInput({ icon, variant = "auth", className, ...props }: IconInputProps) {
+  const baseClasses =
+    variant === "auth"
+      ? "flex h-11 w-full rounded-xl border border-[#D4AF37]/20 bg-[#070C1B]/75 pl-10 pr-3.5 py-2 text-sm text-white placeholder:text-slate-500 transition-colors focus-visible:border-[#D4AF37]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]/30 disabled:cursor-not-allowed disabled:opacity-50"
+      : "flex h-10 w-full rounded-xl border border-border bg-background/70 pl-10 pr-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
+
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400">
+      <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted-foreground">
         {icon}
       </span>
-      <input
-        className={cn(
-          "flex h-11 w-full rounded-xl border border-[#D4AF37]/20 bg-[#070C1B]/75 pl-10 pr-3.5 py-2 text-sm text-white placeholder:text-slate-500 transition-colors focus-visible:border-[#D4AF37]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]/30 disabled:cursor-not-allowed disabled:opacity-50",
-          className,
-        )}
-        {...props}
-      />
+      <input className={cn(baseClasses, className)} {...props} />
     </div>
   );
 }
