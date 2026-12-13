@@ -49,3 +49,8 @@ npm-debug.log*
 *.tsbuildinfo
 .turbo/
 .vercel
+
+# Secrets & Env (FCIA Security)
+.env.*
+!.env.example
+.env.supabase-tokens
