@@ -26,7 +26,7 @@ export function ForgotPasswordPage() {
     }
 
     if (!supabase) {
-      setError("Supabase não configurado.");
+      setError("Serviço de recuperação indisponível.");
       setLoading(false);
       return;
     }

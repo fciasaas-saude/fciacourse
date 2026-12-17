@@ -41,7 +41,7 @@ export function LoginPage() {
     }
 
     if (!supabase) {
-      setError("Supabase não configurado neste ambiente.");
+      setError("Serviço de autenticação não configurado neste ambiente.");
       setLoading(false);
       return;
     }

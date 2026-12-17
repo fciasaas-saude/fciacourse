@@ -30,7 +30,7 @@ export function ResetPasswordPage() {
       return;
     }
     if (!supabase) {
-      setError("Supabase não configurado.");
+      setError("Serviço de autenticação indisponível.");
       return;
     }
 

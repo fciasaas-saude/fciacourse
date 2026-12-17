@@ -65,7 +65,7 @@ export function ProfilePage() {
       return;
     }
     if (!supabase) {
-      setPasswordError("Supabase não configurado.");
+      setPasswordError("Serviço de autenticação indisponível.");
       return;
     }
 

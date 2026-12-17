@@ -27,7 +27,7 @@ export function SignupPage() {
     }
     if (!supabase) {
       setVoucherStatus("invalid");
-      setVoucherMessage("Supabase não configurado.");
+      setVoucherMessage("Serviço de validação indisponível.");
       return;
     }
 
@@ -76,7 +76,7 @@ export function SignupPage() {
     }
 
     if (!supabase) {
-      setError("Supabase não configurado.");
+      setError("Serviço de cadastro indisponível.");
       setLoading(false);
       return;
     }
